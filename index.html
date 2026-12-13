@@ -291,63 +291,111 @@
   </main>
 
   <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
+  
+const tg = window.Telegram?.WebApp;
+
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
+
+const API_URL = "https://besari11-3d-print-miniapp.fadehost.app";
+
+let selectedColor = "";
+let availableColors = [];
+
+async function loadColors() {
+  const container = document.querySelector(".colors");
+  const colorName = document.getElementById("colorName");
+
+  try {
+    const response = await fetch(`${API_URL}/api/colors`);
+
+    if (!response.ok) throw new Error("Ошибка API");
+
+    availableColors = await response.json();
+    container.innerHTML = "";
+
+    availableColors.forEach(color => {
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.className = "color";
+      button.style.backgroundColor = color.hex;
+      button.dataset.color = color.name;
+      button.setAttribute("aria-label", color.name);
+
+      button.addEventListener("click", function () {
+        selectedColor = color.name;
+
+        container.querySelectorAll(".color").forEach(item => {
+          item.classList.toggle("active", item === button);
+        });
+
+        colorName.textContent = selectedColor;
+      });
+
+      container.appendChild(button);
+    });
+
+    if (availableColors.length > 0) {
+      container.querySelector(".color").click();
+    } else {
+      selectedColor = "";
+      colorName.textContent = "Нет доступных цветов";
     }
 
-    let selectedColor = "Чёрный";
+  } catch (error) {
+    console.error(error);
+    container.textContent = "Не удалось загрузить цвета";
+    colorName.textContent = "Цвета недоступны";
+  }
+}
 
-    document.querySelectorAll(".color").forEach(button => {
-      button.addEventListener("click", () => {
-        document.querySelectorAll(".color").forEach(item =>
-          item.classList.remove("active")
-        );
+document.getElementById("files").addEventListener("change", event => {
+  const files = Array.from(event.target.files);
 
-        button.classList.add("active");
-        selectedColor = button.dataset.color;
-        document.getElementById("colorName").textContent = selectedColor;
-      });
-    });
+  document.getElementById("fileList").textContent =
+    files.length
+      ? "Выбрано файлов: " + files.length + " — " +
+        files.map(file => file.name).join(", ")
+      : "";
+});
 
-    document.getElementById("files").addEventListener("change", event => {
-      const files = Array.from(event.target.files);
-      document.getElementById("fileList").textContent =
-        files.length
-          ? "Выбрано файлов: " + files.length + " — " +
-            files.map(file => file.name).join(", ")
-          : "";
-    });
+document.getElementById("orderForm").addEventListener("submit", event => {
+  event.preventDefault();
 
-    document.getElementById("orderForm").addEventListener("submit", event => {
-      event.preventDefault();
+  const files = Array.from(document.getElementById("files").files);
+  const quantity = Number(document.getElementById("quantity").value);
 
-      const files = Array.from(document.getElementById("files").files);
-      const quantity = Number(document.getElementById("quantity").value);
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    alert("Укажи корректное количество изделий.");
+    return;
+  }
 
-      if (!Number.isInteger(quantity) || quantity < 1) {
-        alert("Укажи корректное количество изделий.");
-        return;
-      }
+  if (!selectedColor) {
+    alert("Нет доступных цветов.");
+    return;
+  }
 
-      const preview = document.getElementById("preview");
-      preview.style.display = "block";
-      preview.innerHTML = `
-        <strong>Предварительный заказ</strong><br>
-        Файлов: ${files.length}<br>
-        Материал: ${document.getElementById("material").value}<br>
-        Цвет: ${selectedColor}<br>
-        Количество: ${quantity}<br>
-        Комментарий: ${
-          document.getElementById("comment").value || "Нет"
-        }<br><br>
-        <span style="color:#ffad60">
-          Интерфейс готов. На следующем этапе подключим отправку
-          заказа и файлов в Telegram.
-        </span>
-      `;
-    });
-  </script>
+  const preview = document.getElementById("preview");
+  preview.style.display = "block";
+
+  preview.innerHTML = `
+    <strong>Предварительный заказ</strong><br>
+    Файлов: ${files.length}<br>
+    Материал: ${document.getElementById("material").value}<br>
+    Цвет: ${selectedColor}<br>
+    Количество: ${quantity}<br>
+    Комментарий: ${
+      document.getElementById("comment").value || "Нет"
+    }<br><br>
+    <span style="color:#ffad60">
+      Интерфейс готов. Отправку заказа подключим следующим этапом.
+    </span>
+  `;
+});
+
+loadColors();
 </body>
 </html>

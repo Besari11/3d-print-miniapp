@@ -1,0 +1,451 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Davai — 3D-печать</title>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 22px 18px 35px;
+      background: #10131b;
+      color: #f5f6fa;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: auto;
+    }
+
+    .logo {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .logo span { color: #ff9d42; }
+
+    .subtitle {
+      color: #9299aa;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .hero {
+      margin: 27px 0 25px;
+      padding: 23px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #292d3b, #191d29);
+      border: 1px solid #373c4c;
+    }
+
+    .hero-tag {
+      color: #ffad60;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+    }
+
+    h1 {
+      font-size: 29px;
+      line-height: 1.15;
+      margin: 13px 0 10px;
+    }
+
+    .hero p {
+      color: #aeb4c3;
+      font-size: 14px;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: bold;
+      margin: 25px 0 14px;
+    }
+
+    .upload {
+      display: block;
+      padding: 25px 15px;
+      text-align: center;
+      border: 1.5px dashed #555d70;
+      border-radius: 17px;
+      background: #191d28;
+      cursor: pointer;
+    }
+
+    .upload-icon {
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .upload strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    .upload small {
+      display: block;
+      color: #9299aa;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    input[type="file"] { display: none; }
+
+    #fileList {
+      color: #bfc6d5;
+      font-size: 13px;
+      margin-top: 10px;
+      line-height: 1.7;
+    }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    select, textarea, input[type="number"] {
+      width: 100%;
+      padding: 15px;
+      color: white;
+      background: #191d28;
+      border: 1px solid #343a49;
+      border-radius: 13px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .colors {
+      display: flex;
+      gap: 13px;
+      flex-wrap: wrap;
+    }
+
+    .color {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 3px solid #10131b;
+      outline: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .color.active {
+      outline-color: #ff9d42;
+    }
+
+    .black { background: #111; }
+    .white { background: #f5f5f5; }
+    .red { background: #d94343; }
+    .blue { background: #387bdc; }
+    .gray { background: #9299a5; }
+    .orange { background: #ff9d42; }
+
+    .selected-color {
+      color: #aeb4c3;
+      font-size: 12px;
+      margin-top: 12px;
+    }
+
+    .submit {
+      width: 100%;
+      padding: 17px;
+      margin-top: 12px;
+      background: #ff9d42;
+      color: #17191f;
+      border: none;
+      border-radius: 15px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .note {
+      text-align: center;
+      color: #747d90;
+      font-size: 11px;
+      line-height: 1.5;
+      margin-top: 16px;
+    }
+
+    #preview {
+      display: none;
+      margin-top: 20px;
+      padding: 16px;
+      background: #202633;
+      border-radius: 15px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+
+    <div class="logo">Davai<span>.</span>napechataem56</div>
+    <div class="subtitle">Сервис индивидуальной 3D-печати</div>
+
+    <section class="hero">
+      <div class="hero-tag">3D PRINTING SERVICE</div>
+      <h1>Твои идеи.<br>Наша печать.</h1>
+      <p>Загрузи модель, выбери материал и цвет. Мы подготовим твой заказ!</p>
+    </section>
+
+    <div class="section-title">Оформление заказа</div>
+
+    <form id="orderForm">
+
+      <div class="field">
+        <label>1. Загрузить 3D-модель или фото</label>
+
+        <label class="upload" for="files">
+          <div class="upload-icon">📦</div>
+          <strong>Нажми, чтобы выбрать файлы</strong>
+          <small>STL, 3MF, OBJ, STEP, фотографии и другие файлы</small>
+        </label>
+
+        <input id="files" type="file" multiple
+          accept=".stl,.3mf,.obj,.step,.stp,.jpg,.jpeg,.png,.webp">
+
+        <div id="fileList"></div>
+        <div style="margin-top: 18px;">
+  <label for="modelUrl">Или отправить ссылку на 3D-модель</label>
+
+  <input
+    id="modelUrl"
+    type="url"
+    placeholder="https://makerworld.com/..."
+    style="width: 100%; padding: 15px; color: white; background: #191d28; border: 1px solid #343a49; border-radius: 13px; font-size: 14px;"
+  >
+
+  <small style="display: block; color: #9299aa; margin-top: 8px; line-height: 1.5;">
+    Вставь ссылку на модель с MakerWorld, Printables, Thingiverse или другого сайта.
+  </small>
+</div>
+      </div>
+
+      <div class="field">
+        <label for="material">2. Материал</label>
+        <select id="material">
+          <option value="PLA">PLA — универсальный</option>
+          <option value="PETG">PETG — прочный</option>
+          <option value="ABS">ABS — термостойкий</option>
+          <option value="TPU">TPU — гибкий</option>
+          <option value="Не знаю">Не знаю, нужна консультация</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>3. Цвет пластика</label>
+
+        <div class="colors">
+          <button type="button" class="color black active"
+            data-color="Чёрный" aria-label="Чёрный"></button>
+          <button type="button" class="color white"
+            data-color="Белый" aria-label="Белый"></button>
+          <button type="button" class="color red"
+            data-color="Красный" aria-label="Красный"></button>
+          <button type="button" class="color blue"
+            data-color="Синий" aria-label="Синий"></button>
+          <button type="button" class="color gray"
+            data-color="Серый" aria-label="Серый"></button>
+          <button type="button" class="color orange"
+            data-color="Оранжевый" aria-label="Оранжевый"></button>
+        </div>
+
+        <div class="selected-color">
+          Выбран: <span id="colorName">Чёрный</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="quantity">4. Количество изделий</label>
+        <input id="quantity" type="number" min="1" max="999"
+          value="1">
+      </div>
+
+      <div class="field">
+        <label for="comment">5. Комментарий к заказу</label>
+        <textarea id="comment"
+          placeholder="Например: нужны усиленные стенки, определённый размер..."></textarea>
+      </div>
+
+      <button class="submit" type="submit">
+        Продолжить оформление →
+      </button>
+
+      <div class="note">
+        Отправляя заявку, ты передаёшь данные для обработки заказа.
+      </div>
+
+      <div id="preview"></div>
+
+    </form>
+  </main>
+
+  <script>
+  
+const tg = window.Telegram?.WebApp;
+
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
+
+const API_URL = "https://besari11-3d-print-miniapp.fadehost.app";
+
+let selectedColor = "";
+let availableColors = [];
+
+async function loadColors() {
+  const container = document.querySelector(".colors");
+  const colorName = document.getElementById("colorName");
+
+  try {
+    const response = await fetch(`${API_URL}/api/colors`);
+
+    if (!response.ok) throw new Error("Ошибка API");
+
+    availableColors = await response.json();
+    container.innerHTML = "";
+
+    availableColors.forEach(color => {
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.className = "color";
+      button.style.backgroundColor = color.hex;
+      button.dataset.color = color.name;
+      button.setAttribute("aria-label", color.name);
+
+      button.addEventListener("click", function () {
+        selectedColor = color.name;
+
+        container.querySelectorAll(".color").forEach(item => {
+          item.classList.toggle("active", item === button);
+        });
+
+        colorName.textContent = selectedColor;
+      });
+
+      container.appendChild(button);
+    });
+
+    if (availableColors.length > 0) {
+      container.querySelector(".color").click();
+    } else {
+      selectedColor = "";
+      colorName.textContent = "Нет доступных цветов";
+    }
+
+  } catch (error) {
+    console.error(error);
+    container.textContent = "Не удалось загрузить цвета";
+    colorName.textContent = "Цвета недоступны";
+  }
+}
+
+document.getElementById("files").addEventListener("change", event => {
+  const files = Array.from(event.target.files);
+
+  document.getElementById("fileList").textContent =
+    files.length
+      ? "Выбрано файлов: " + files.length + " — " +
+        files.map(file => file.name).join(", ")
+      : "";
+});
+
+
+document.getElementById("orderForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const files = Array.from(document.getElementById("files").files);
+  const modelUrl = document.getElementById("modelUrl").value.trim();
+  const quantity = Number(document.getElementById("quantity").value);
+  const material = document.getElementById("material").value;
+  const comment = document.getElementById("comment").value;
+
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    alert("Укажи корректное количество изделий.");
+    return;
+  }
+
+  if (!selectedColor) {
+    alert("Нет доступных цветов.");
+    return;
+  }
+
+  if (files.length === 0 && !modelUrl) {
+    alert("Прикрепи файл или укажи ссылку на 3D-модель.");
+    return;
+  }
+
+  const formData = new FormData();
+
+  formData.append("modelUrl", modelUrl);
+  formData.append("material", material);
+  formData.append("color", selectedColor);
+  formData.append("quantity", quantity);
+  formData.append("comment", comment);
+
+  const user = tg?.initDataUnsafe?.user;
+  formData.append("initData", tg?.initData || "");
+  formData.append("userName", user?.first_name || "Клиент");
+  formData.append("userId", user?.id || "Не указан");
+
+  files.forEach(file => {
+    formData.append("files", file);
+  });
+
+  const preview = document.getElementById("preview");
+  preview.style.display = "block";
+  preview.textContent = "⏳ Отправляем заказ...";
+
+  try {
+    const response = await fetch(`${API_URL}/api/orders`, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Ошибка отправки заказа");
+    }
+
+    preview.textContent =
+      "✅ Заказ успешно отправлен! Администратор получил заявку.";
+
+  } catch (error) {
+    console.error(error);
+    preview.textContent =
+      "❌ Не удалось отправить заказ. Попробуй ещё раз.";
+  }
+});
+
+loadColors();
+
+  </script>
+</body>
+</html>

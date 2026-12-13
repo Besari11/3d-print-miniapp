@@ -606,6 +606,7 @@ async def main():
         app.router.add_get("/api/colors", get_available_colors)
         app.router.add_post("/api/orders", create_order)
         logging.info("ПРОВЕРКА: маршрут POST /api/orders зарегистрирован")
+        logging.info("ПРОВЕРКА: маршрут POST /api/orders зарегистрирован")
 
         runner = web.AppRunner(app)
         await runner.setup()

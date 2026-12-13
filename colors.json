@@ -1,0 +1,44 @@
+[
+    {
+        "id": "black",
+        "name": "Чёрный",
+        "hex": "#202020",
+        "enabled": true
+    },
+    {
+        "id": "white",
+        "name": "Белый",
+        "hex": "#F4F4F4",
+        "enabled": true
+    },
+    {
+        "id": "red",
+        "name": "Красный",
+        "hex": "#D92E36",
+        "enabled": true
+    },
+    {
+        "id": "blue",
+        "name": "Синий",
+        "hex": "#2468C8",
+        "enabled": true
+    },
+    {
+        "id": "gray",
+        "name": "Серый",
+        "hex": "#888888",
+        "enabled": true
+    },
+    {
+        "id": "orange",
+        "name": "Оранжевый",
+        "hex": "#EF852A",
+        "enabled": true
+    },
+    {
+        "id": "bd49529905e9",
+        "name": "Бирюзовый",
+        "hex": "#28B6B0",
+        "enabled": true
+    }
+]

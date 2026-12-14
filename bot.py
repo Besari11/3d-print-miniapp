@@ -1,4 +1,4 @@
-﻿
+
 import asyncio
 import logging
 import os
@@ -781,6 +781,11 @@ async def create_order(request):
                 )
 
                 if not selected_color:
+                    logging.warning(
+                        "COLOR_DEBUG: received_color_id=%r; enabled_color_ids=%r",
+                        color_id,
+                        [str(color.get("id", "")) for color in COLORS if color.get("enabled")],
+                    )
                     return web.json_response(
                         {"error": "Выбери доступный цвет пластика"},
                         status=400

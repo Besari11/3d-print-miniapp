@@ -1,12 +1,77 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Давай напечатаем — услуги печати</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#090909;--panel:#171717;--panel2:#202020;--cream:#f6e5c4;--muted:#aaa397;--line:#39342c;--accent:#e8c994;--green:#a8d5a2}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding:16px 14px 36px}.wrap{max-width:560px;margin:auto}.brand{display:flex;align-items:center;gap:13px;margin:3px 0 18px}.brand img{width:76px;height:76px;object-fit:contain;border-radius:16px}.brand b{font-size:21px;color:var(--cream);display:block}.brand small{color:var(--muted);display:block;margin-top:5px}.hero{background:linear-gradient(135deg,#242019,#151515);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:22px}.hero .eyebrow{font-size:11px;letter-spacing:1.6px;color:var(--accent);font-weight:bold}.hero h1{font-size:27px;line-height:1.12;margin:10px 0}.hero p{color:#c3bdb2;line-height:1.5;font-size:14px;margin:0}.section-title{font-size:19px;font-weight:800;margin:23px 0 13px}.categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cat{border:1px solid var(--line);background:var(--panel);color:#fff;border-radius:16px;padding:15px 12px;text-align:left;min-height:84px;cursor:pointer}.cat .emoji{font-size:23px;display:block;margin-bottom:8px}.cat strong{font-size:14px}.cat.active{border-color:var(--accent);background:#292319}.service-list{display:grid;gap:9px}.service{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px}.service-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.service-name{font-weight:bold;font-size:14px}.price{color:var(--cream);font-weight:bold;white-space:nowrap;font-size:14px}.hint{color:var(--muted);font-size:12px;margin-top:5px;line-height:1.4}.controls{display:flex;gap:8px;align-items:center;margin-top:11px;flex-wrap:wrap}.controls input,.controls select,.field input,.field select,.field textarea{background:#101010;color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;min-width:0}.qty{width:74px}.add{background:var(--cream);color:#17130d;border:0;border-radius:10px;padding:11px 14px;font-weight:bold;cursor:pointer}.field{margin:12px 0}.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:7px}.field input,.field select,.field textarea{width:100%}.field textarea{min-height:78px;resize:vertical}.muted{color:var(--muted);font-size:12px;line-height:1.45}.cart{background:#171717;border:1px solid var(--line);border-radius:18px;padding:15px;margin-top:22px}.cart-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #302c25;font-size:13px}.cart-row:last-child{border-bottom:0}.remove{color:#e5a5a5;border:0;background:none;font-size:12px}.total{display:flex;justify-content:space-between;align-items:center;margin-top:13px;font-weight:bold}.total strong{font-size:23px;color:var(--cream)}.submit{width:100%;border:0;border-radius:13px;background:var(--cream);color:#17130d;padding:16px;font-weight:800;font-size:15px;margin-top:14px;cursor:pointer}.submit:disabled{opacity:.5}.upload{display:block;border:1px dashed #716650;border-radius:13px;padding:16px;text-align:center;background:#111;cursor:pointer}.upload input{display:none}.instagram{display:flex;align-items:center;gap:13px;margin-top:20px;padding:15px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(120deg,#241a20,#171717);text-decoration:none;color:#fff}.insta-icon{font-size:27px}.instagram b{display:block;color:var(--cream);margin-bottom:4px}.instagram small{color:var(--muted)}.notice{margin-top:12px;font-size:12px;color:var(--muted);text-align:center;line-height:1.5}#result{display:none;margin-top:14px;padding:13px;border-radius:12px;background:#1c2a1d;color:#d9f0d7;font-size:13px;line-height:1.5}.tabs{display:flex;gap:8px;overflow:auto;padding-bottom:4px}.tab{border:1px solid var(--line);background:#151515;color:#ddd;border-radius:20px;padding:9px 13px;white-space:nowrap;font-size:12px}.tab.active{background:var(--cream);color:#17130d;border-color:var(--cream)}
-</style></head><body><main class="wrap">
+:root{--bg:#090909;--panel:#171717;--panel2:#202020;--cream:#f6e5c4;--muted:#aaa397;--line:#39342c;--accent:#e8c994;--green:#a8d5a2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding:16px 14px 36px}
+.wrap{max-width:560px;margin:auto}
+.brand{display:flex;align-items:center;gap:13px;margin:3px 0 18px}
+.brand img{width:76px;height:76px;object-fit:contain;border-radius:16px}
+.brand b{font-size:21px;color:var(--cream);display:block}
+.brand small{color:var(--muted);display:block;margin-top:5px}
+.hero{background:linear-gradient(135deg,#242019,#151515);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:22px}
+.hero .eyebrow{font-size:11px;letter-spacing:1.6px;color:var(--accent);font-weight:bold}
+.hero h1{font-size:27px;line-height:1.12;margin:10px 0}
+.hero p{color:#c3bdb2;line-height:1.5;font-size:14px;margin:0}
+.section-title{font-size:19px;font-weight:800;margin:23px 0 13px}
+.categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cat{border:1px solid var(--line);background:var(--panel);color:#fff;border-radius:16px;padding:15px 12px;text-align:left;min-height:84px;cursor:pointer}
+.cat .emoji{font-size:23px;display:block;margin-bottom:8px}
+.cat strong{font-size:14px}
+.cat.active{border-color:var(--accent);background:#292319}
+.service-list{display:grid;gap:9px}
+.service{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px}
+.service-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.service-name{font-weight:bold;font-size:14px}
+.price{color:var(--cream);font-weight:bold;white-space:nowrap;font-size:14px}
+.hint{color:var(--muted);font-size:12px;margin-top:5px;line-height:1.4}
+.controls{display:flex;gap:8px;align-items:center;margin-top:11px;flex-wrap:wrap}
+.controls input,.field input,.field select,.field textarea{background:#101010;color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;min-width:0}
+.qty{width:74px}
+.add{background:var(--cream);color:#17130d;border:0;border-radius:10px;padding:11px 14px;font-weight:bold;cursor:pointer}
+.field{margin:12px 0}
+.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:7px}
+.field input,.field select,.field textarea{width:100%}
+.field textarea{min-height:78px;resize:vertical}
+.muted{color:var(--muted);font-size:12px;line-height:1.45}
+.cart{background:#171717;border:1px solid var(--line);border-radius:18px;padding:15px;margin-top:22px}
+.cart-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #302c25;font-size:13px}
+.cart-row:last-child{border-bottom:0}
+.remove{color:#e5a5a5;border:0;background:none;font-size:12px}
+.total{display:flex;justify-content:space-between;align-items:center;margin-top:13px;font-weight:bold}
+.total strong{font-size:23px;color:var(--cream)}
+.submit{width:100%;border:0;border-radius:13px;background:var(--cream);color:#17130d;padding:16px;font-weight:800;font-size:15px;margin-top:14px;cursor:pointer}
+.submit:disabled{opacity:.5}
+.upload{display:block;border:1px dashed #716650;border-radius:13px;padding:16px;text-align:center;background:#111;cursor:pointer}
+.upload input{display:none}
+.instagram{display:flex;align-items:center;gap:13px;margin-top:20px;padding:15px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(120deg,#241a20,#171717);text-decoration:none;color:#fff}
+.insta-icon{font-size:27px}
+.instagram b{display:block;color:var(--cream);margin-bottom:4px}
+.instagram small{color:var(--muted)}
+.notice{margin-top:12px;font-size:12px;color:var(--muted);text-align:center;line-height:1.5}
+#result{display:none;margin-top:14px;padding:13px;border-radius:12px;background:#1c2a1d;color:#d9f0d7;font-size:13px;line-height:1.5}
+.color-picker{position:relative;flex:1;min-width:190px}
+.color-trigger{width:100%;min-height:42px;display:flex;align-items:center;gap:10px;padding:9px 11px;background:#101010;color:#fff;border:1px solid var(--line);border-radius:10px;text-align:left;font-size:14px;cursor:pointer}
+.color-trigger:focus-visible,.color-option:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.color-swatch{display:inline-block;width:22px;height:22px;min-width:22px;border:1px solid #ffffff70;border-radius:6px;box-shadow:inset 0 0 0 1px #00000020}
+.color-trigger-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.color-chevron{color:var(--muted);margin-left:auto}
+.color-options{display:none;position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;max-height:250px;overflow-y:auto;background:#181818;border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 28px #000b}
+.color-picker.open .color-options{display:block}
+.color-option{width:100%;display:flex;align-items:center;gap:10px;padding:9px 8px;border:0;border-radius:8px;background:transparent;color:#fff;text-align:left;font-size:14px;cursor:pointer}
+.color-option:hover,.color-option[aria-selected="true"]{background:#302a20}
+.color-option-name{flex:1}
+.color-option-check{color:var(--cream);font-weight:bold}
+@media(max-width:380px){.controls{gap:7px}.color-picker{min-width:100%;order:2}.add{flex:1}.qty{order:1}}
+</style>
+</head>
+<body>
+<main class="wrap">
 <header class="brand"><img src="logo.png" alt="Оригинальный логотип Давай напечатаем"><div><b>Давай напечатаем!</b><small>Печать, копирование, сувениры и 3D</small></div></header>
 <section class="hero"><div class="eyebrow">ТВОИ ИДЕИ — НАША ПЕЧАТЬ</div><h1>Выбирай услуги<br>и собирай свой заказ</h1><p>Добавляй несколько услуг в один чек. Стоимость и скидки пересчитаются автоматически.</p></section>
 <div class="section-title">Каталог услуг</div><div class="categories" id="categories"></div>
@@ -23,11 +88,7 @@
 </main>
 <script>
 const tg = window.Telegram?.WebApp;
-
-if (tg) {
-    tg.ready();
-    tg.expand();
-}
+if (tg) { tg.ready(); tg.expand(); }
 
 const API_URL = ['localhost', '127.0.0.1'].includes(location.hostname)
     ? 'http://127.0.0.1:8080'
@@ -84,35 +145,23 @@ const catalog = [
 let active = 'print';
 let cart = [];
 let availableColors = [];
+
 async function loadColors() {
     try {
         const response = await fetch(`${API_URL}/api/colors`);
-
-        if (!response.ok) {
-            throw new Error('Ошибка загрузки цветов');
-        }
-
+        if (!response.ok) throw new Error('Ошибка загрузки цветов');
         const data = await response.json();
-
         availableColors = Array.isArray(data)
-            ? data.filter(color =>
-                color &&
-                color.id &&
-                color.name &&
-                color.hex
-            )
+            ? data.filter(color => color && color.id && color.name && color.hex)
             : [];
-
         console.log('Загружено цветов:', availableColors.length);
-
     } catch (error) {
         console.error('Не удалось загрузить цвета:', error);
         availableColors = [];
     }
 }
 
-const money = n =>
-    new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
+const money = n => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
 
 function createText(tag, className, value) {
     const el = document.createElement(tag);
@@ -124,65 +173,131 @@ function createText(tag, className, value) {
 function renderCategories() {
     const el = document.getElementById('categories');
     el.replaceChildren();
-
     catalog.forEach(category => {
         const button = document.createElement('button');
         button.className = 'cat' + (category.id === active ? ' active' : '');
-
         const emoji = createText('span', 'emoji', category.emoji);
         const title = createText('strong', '', category.title);
-
         button.append(emoji, title);
-
         button.addEventListener('click', () => {
             active = category.id;
             renderCategories();
             renderServices();
         });
-
         el.appendChild(button);
     });
+}
+
+function createColorPicker(onSelect) {
+    const picker = document.createElement('div');
+    picker.className = 'color-picker';
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'color-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+
+    const triggerSwatch = document.createElement('span');
+    triggerSwatch.className = 'color-swatch';
+    triggerSwatch.style.backgroundColor = 'transparent';
+
+    const triggerText = createText('span', 'color-trigger-text', 'Выбери цвет пластика');
+    const chevron = createText('span', 'color-chevron', '▾');
+    trigger.append(triggerSwatch, triggerText, chevron);
+
+    const options = document.createElement('div');
+    options.className = 'color-options';
+    options.setAttribute('role', 'listbox');
+    options.setAttribute('aria-label', 'Доступные цвета пластика');
+
+    let selectedId = '';
+
+    function closePicker() {
+        picker.classList.remove('open');
+        trigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function chooseColor(color) {
+        selectedId = color.id;
+        triggerSwatch.style.backgroundColor = color.hex;
+        triggerText.textContent = color.name;
+        trigger.setAttribute('aria-label', `Выбран цвет: ${color.name}`);
+        Array.from(options.children).forEach(option => {
+            const selected = option.dataset.colorId === selectedId;
+            option.setAttribute('aria-selected', selected ? 'true' : 'false');
+            const check = option.querySelector('.color-option-check');
+            if (check) check.textContent = selected ? '✓' : '';
+        });
+        closePicker();
+        onSelect(color);
+    }
+
+    availableColors.forEach(color => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'color-option';
+        option.dataset.colorId = color.id;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+
+        const swatch = document.createElement('span');
+        swatch.className = 'color-swatch';
+        swatch.style.backgroundColor = color.hex;
+
+        const name = createText('span', 'color-option-name', color.name);
+        const check = createText('span', 'color-option-check', '');
+        option.append(swatch, name, check);
+        option.addEventListener('click', () => chooseColor(color));
+        options.appendChild(option);
+    });
+
+    if (!availableColors.length) {
+        options.appendChild(createText('div', 'muted', 'Цвета пока недоступны. Обнови приложение позже.'));
+    }
+
+    trigger.addEventListener('click', () => {
+        const isOpen = picker.classList.toggle('open');
+        trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+
+    document.addEventListener('click', event => {
+        if (!picker.contains(event.target)) closePicker();
+    });
+
+    picker.append(trigger, options);
+    return {
+        element: picker,
+        get value() { return selectedId; }
+    };
 }
 
 function renderServices() {
     const category = catalog.find(x => x.id === active);
     const title = document.getElementById('listTitle');
     const el = document.getElementById('services');
-
     title.textContent = category.title;
     el.replaceChildren();
 
     category.items.forEach(item => {
         const card = document.createElement('div');
         card.className = 'service';
-
         const top = document.createElement('div');
         top.className = 'service-top';
-
         const info = document.createElement('div');
         const name = createText('div', 'service-name', item.name);
-        const hint = createText(
-            'div',
-            'hint',
+        const hint = createText('div', 'hint',
             item.description ||
-            (item.discount
-                ? `Скидка: от ${item.discount.from} ${item.unit} — ${money(item.discount.price)} / ${item.unit}`
-                : '')
+            (item.discount ? `Скидка: от ${item.discount.from} ${item.unit} — ${money(item.discount.price)} / ${item.unit}` : '')
         );
-
         info.append(name, hint);
 
-        const priceLabel = item.custom
-            ? 'Индивидуально'
-            : `${item.from ? 'от ' : ''}${money(item.price)} / ${item.unit}`;
-
+        const priceLabel = item.custom ? 'Индивидуально' : `${item.from ? 'от ' : ''}${money(item.price)} / ${item.unit}`;
         const price = createText('div', 'price', priceLabel);
-
         top.append(info, price);
 
         const controls = document.createElement('div');
         controls.className = 'controls';
-
         const qty = document.createElement('input');
         qty.className = 'qty';
         qty.type = 'number';
@@ -190,85 +305,55 @@ function renderServices() {
         qty.max = '999';
         qty.value = '1';
         qty.setAttribute('aria-label', 'Количество');
-
         controls.appendChild(qty);
 
-let detail = null;
-let colorSelect = null;
+        let detail = null;
+        let colorPicker = null;
+        if (item.custom) {
+            detail = document.createElement('input');
+            detail.className = 'detail';
+            detail.placeholder = 'Опиши модель / задачу';
+            detail.style.flex = '1';
+            controls.appendChild(detail);
+        }
 
-if (item.custom) {
-    detail = document.createElement('input');
-    detail.className = 'detail';
-    detail.placeholder = 'Опиши модель / задачу';
-    detail.style.flex = '1';
-    controls.appendChild(detail);
-}
-
-if (item.id === '3d') {
-    colorSelect = document.createElement('select');
-    colorSelect.className = 'detail';
-    colorSelect.style.flex = '1';
-    colorSelect.setAttribute('aria-label', 'Цвет пластика');
-
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = 'Выбери цвет пластика';
-    placeholder.selected = true;
-    colorSelect.appendChild(placeholder);
-
-    availableColors.forEach(color => {
-        const option = document.createElement('option');
-    option.value = color.id;
-    option.textContent = '■ ' + color.name;
-    option.style.backgroundColor = color.hex;
-    option.style.color = '#000000';
-    colorSelect.appendChild(option);
-    });
-
-    controls.appendChild(colorSelect);
-}
+        if (item.id === '3d') {
+            colorPicker = createColorPicker(() => {});
+            controls.appendChild(colorPicker.element);
+        }
 
         const add = createText('button', 'add', 'Добавить в чек');
         add.type = 'button';
-
         add.addEventListener('click', () => {
-            const count = Math.max(
-                1,
-                Math.min(999, Number(qty.value) || 1)
-            );
-
+            const count = Math.max(1, Math.min(999, Number(qty.value) || 1));
             const description = detail ? detail.value.trim() : '';
-const colorId = colorSelect ? colorSelect.value : '';
-const selectedColor = availableColors.find(
-    color => color.id === colorId
-);
+            const colorId = colorPicker ? colorPicker.value : '';
+            const selectedColor = availableColors.find(color => color.id === colorId);
 
-if (item.custom && !description) {
-    alert('Опиши, что нужно напечатать.');
-    return;
-}
+            if (item.custom && !description) {
+                alert('Опиши, что нужно напечатать.');
+                return;
+            }
+            if (item.id === '3d' && !selectedColor) {
+                alert('Выбери цвет пластика.');
+                return;
+            }
 
-if (item.id === '3d' && !selectedColor) {
-    alert('Выбери цвет пластика.');
-    return;
-}
-
-const colorName = selectedColor ? selectedColor.name : '';
-const key = item.id + '|' + description + '|' + colorId;
-const existing = cart.find(x => x.key === key);
-
-if (existing) {
-    existing.qty = Math.min(999, existing.qty + count);
-} else {
-    cart.push({
-        key,
-        id: item.id,
-        qty: count,
-        detail: description,
-        color: colorId,
-        colorName
-    });
-}
+            const colorName = selectedColor ? selectedColor.name : '';
+            const key = item.id + '|' + description + '|' + colorId;
+            const existing = cart.find(x => x.key === key);
+            if (existing) {
+                existing.qty = Math.min(999, existing.qty + count);
+            } else {
+                cart.push({
+                    key,
+                    id: item.id,
+                    qty: count,
+                    detail: description,
+                    color: colorId,
+                    colorName
+                });
+            }
             renderCart();
         });
 
@@ -280,16 +365,9 @@ if (existing) {
 
 function lineTotal(item) {
     const service = findService(item.id);
-
-    if (!service || service.custom || service.from) {
-        return null;
-    }
-
-    const price = service.discount &&
-        item.qty >= service.discount.from
-        ? service.discount.price
-        : service.price;
-
+    if (!service || service.custom || service.from) return null;
+    const price = service.discount && item.qty >= service.discount.from
+        ? service.discount.price : service.price;
     return price * item.qty;
 }
 
@@ -304,13 +382,9 @@ function findService(id) {
 function renderCart() {
     const el = document.getElementById('cartItems');
     const totalEl = document.getElementById('total');
-
     el.replaceChildren();
-
     const totalLabel = document.querySelector('.total span');
-    if (totalLabel) {
-        totalLabel.textContent = 'Итого по фиксированным ценам';
-    }
+    if (totalLabel) totalLabel.textContent = 'Итого по фиксированным ценам';
 
     if (!cart.length) {
         el.textContent = 'Пока ничего не добавлено.';
@@ -325,39 +399,20 @@ function renderCart() {
     cart.forEach((item, index) => {
         const service = findService(item.id);
         if (!service) return;
-
         const amount = lineTotal(item);
-
-        if (service.custom) {
-            hasCustom = true;
-        } else if (service.from) {
-            hasFrom = true;
-        } else {
-            total += amount;
-        }
+        if (service.custom) hasCustom = true;
+        else if (service.from) hasFrom = true;
+        else total += amount;
 
         const row = document.createElement('div');
         row.className = 'cart-row';
-
         const left = document.createElement('span');
         left.appendChild(createText('b', '', service.name));
-
-        const details = document.createElement('span');
-        details.className = 'muted';
-
+        const details = createText('span', 'muted', `${item.qty} ${service.unit}`);
         let detailText = `${item.qty} ${service.unit}`;
-
-        if (item.detail) {
-            detailText += ' · ' + item.detail;
-        }
-        if (item.colorName) {
-    detailText += ' · Цвет: ' + item.colorName;
-        }
-
-        if (service.discount && item.qty >= service.discount.from) {
-            detailText += ' · скидка применена';
-        }
-
+        if (item.detail) detailText += ' · ' + item.detail;
+        if (item.colorName) detailText += ' · Цвет: ' + item.colorName;
+        if (service.discount && item.qty >= service.discount.from) detailText += ' · скидка применена';
         details.textContent = detailText;
         left.appendChild(document.createElement('br'));
         left.appendChild(details);
@@ -365,48 +420,31 @@ function renderCart() {
         const right = document.createElement('span');
         right.style.textAlign = 'right';
         right.style.whiteSpace = 'nowrap';
-
-        if (service.custom) {
-            right.appendChild(createText('span', '', 'Уточняется'));
-        } else if (service.from) {
-            right.appendChild(
-                createText('span', '', `от ${money(service.price * item.qty)}`)
-            );
-        } else {
-            right.appendChild(createText('span', '', money(amount)));
-        }
+        if (service.custom) right.appendChild(createText('span', '', 'Уточняется'));
+        else if (service.from) right.appendChild(createText('span', '', `от ${money(service.price * item.qty)}`));
+        else right.appendChild(createText('span', '', money(amount)));
 
         const remove = createText('button', 'remove', 'Удалить');
         remove.type = 'button';
-
         remove.addEventListener('click', () => {
             cart.splice(index, 1);
             renderCart();
         });
-
         right.appendChild(document.createElement('br'));
         right.appendChild(remove);
-
         row.append(left, right);
         el.appendChild(row);
     });
 
     let totalText = money(total);
-
-    if (hasFrom || hasCustom) {
-        totalText += ' + уточнение';
-    }
-
+    if (hasFrom || hasCustom) totalText += ' + уточнение';
     totalEl.textContent = totalText;
 }
 
 const filesInput = document.getElementById('files');
-
 filesInput.addEventListener('change', () => {
     const files = Array.from(filesInput.files);
-
-    document.getElementById('fileList').textContent =
-        files.map(file => file.name).join(', ');
+    document.getElementById('fileList').textContent = files.map(file => file.name).join(', ');
 });
 
 document.getElementById('submitOrder').addEventListener('click', async () => {
@@ -414,42 +452,33 @@ document.getElementById('submitOrder').addEventListener('click', async () => {
         alert('Сначала добавь хотя бы одну услугу в чек.');
         return;
     }
-
     if (!tg?.initData) {
         alert('Открой приложение через Telegram-бота, чтобы оформить заказ.');
         return;
     }
 
     const files = Array.from(filesInput.files);
-
     if (files.length > 8) {
         alert('Можно прикрепить не более 8 файлов.');
         return;
     }
-
     const maxFileSize = 15 * 1024 * 1024;
     const maxTotalSize = 50 * 1024 * 1024;
-
     if (files.some(file => file.size > maxFileSize)) {
         alert('Один файл не должен превышать 15 МБ.');
         return;
     }
-
     const totalSize = files.reduce((sum, file) => sum + file.size, 0);
-
     if (totalSize > maxTotalSize) {
         alert('Общий размер файлов не должен превышать 50 МБ.');
         return;
     }
 
     const modelUrl = document.getElementById('modelUrl').value.trim();
-
     if (modelUrl) {
         try {
             const parsedUrl = new URL(modelUrl);
-            if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
-                throw new Error();
-            }
+            if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error();
         } catch {
             alert('Проверь ссылку. Нужен корректный адрес https:// или http://');
             return;
@@ -459,71 +488,42 @@ document.getElementById('submitOrder').addEventListener('click', async () => {
     const payloadCart = cart.map(item => ({
         id: item.id,
         qty: item.qty,
-        detail: item.detail || ''
+        detail: item.detail || '',
+        color: item.color || ''
     }));
 
     const fd = new FormData();
-
     fd.append('initData', tg.initData);
     fd.append('cart', JSON.stringify(payloadCart));
-    fd.append(
-        'customerName',
-        document.getElementById('customerName').value.trim()
-    );
-    fd.append(
-        'customerContact',
-        document.getElementById('customerContact').value.trim()
-    );
-    fd.append(
-        'comment',
-        document.getElementById('comment').value.trim()
-    );
+    fd.append('customerName', document.getElementById('customerName').value.trim());
+    fd.append('customerContact', document.getElementById('customerContact').value.trim());
+    fd.append('comment', document.getElementById('comment').value.trim());
     fd.append('modelUrl', modelUrl);
-
     files.forEach(file => fd.append('files', file));
 
     const button = document.getElementById('submitOrder');
     const result = document.getElementById('result');
-
     button.disabled = true;
     button.textContent = 'Отправляем заказ…';
-
     result.style.display = 'block';
     result.textContent = 'Пожалуйста, подожди.';
 
     try {
-        const response = await fetch(`${API_URL}/api/orders`, {
-            method: 'POST',
-            body: fd
-        });
-
+        const response = await fetch(`${API_URL}/api/orders`, {method:'POST', body:fd});
         let data;
+        try { data = await response.json(); }
+        catch { throw new Error('Сервер вернул некорректный ответ.'); }
 
-        try {
-            data = await response.json();
-        } catch {
-            throw new Error('Сервер вернул некорректный ответ.');
-        }
-
-        if (!response.ok || !data.success) {
-            throw new Error(data.error || 'Ошибка отправки заказа.');
-        }
-
-        result.textContent =
-            `✅ Заказ №${data.order_id} отправлен! Мы получили заявку и скоро свяжемся с тобой.`;
-
+        if (!response.ok || !data.success) throw new Error(data.error || 'Ошибка отправки заказа.');
+        result.textContent = `✅ Заказ №${data.order_id} отправлен! Мы получили заявку и скоро свяжемся с тобой.`;
         cart = [];
         renderCart();
-
         document.getElementById('comment').value = '';
         filesInput.value = '';
         document.getElementById('fileList').textContent = '';
-
         tg?.HapticFeedback?.notificationOccurred('success');
-
     } catch (error) {
         result.textContent = '❌ ' + error.message;
-
     } finally {
         button.disabled = false;
         button.textContent = 'Отправить заказ в Telegram →';
@@ -533,12 +533,10 @@ document.getElementById('submitOrder').addEventListener('click', async () => {
 async function initApp() {
     renderCategories();
     renderCart();
-
     await loadColors();
-
     renderServices();
 }
-
 initApp();
 </script>
-</body></html>
+</body>
+</html>

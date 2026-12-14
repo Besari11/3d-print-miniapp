@@ -1,4 +1,4 @@
-
+﻿
 import asyncio
 import logging
 import os
@@ -48,16 +48,27 @@ session = (
 
 bot = Bot(token=BOT_TOKEN, session=session)
 dp = Dispatcher(storage=MemoryStorage())
+
 def verify_telegram_init_data(init_data):
-    if not init_data:
+    if not init_data or not isinstance(init_data, str):
         return None
 
     try:
-        parsed_data = dict(parse_qsl(init_data, keep_blank_values=True))
+        pairs = parse_qsl(init_data, keep_blank_values=True)
 
+        # Отклоняем повторяющиеся параметры.
+        if len(dict(pairs)) != len(pairs):
+            return None
+
+        parsed_data = dict(pairs)
         received_hash = parsed_data.pop("hash", None)
 
-        if not received_hash:
+        if not received_hash or len(received_hash) != 64:
+            return None
+
+        try:
+            int(received_hash, 16)
+        except ValueError:
             return None
 
         data_check_string = "\n".join(
@@ -81,8 +92,20 @@ def verify_telegram_init_data(init_data):
             return None
 
         auth_date = int(parsed_data.get("auth_date", "0"))
+        current_time = int(time.time())
 
-        if time.time() - auth_date > 86400:
+        if auth_date <= 0:
+            return None
+
+        # Авторизация не должна быть старше 24 часов.
+        if current_time - auth_date > 86400:
+            return None
+
+        # Допускаем небольшую разницу часов, но не дату из будущего.
+        if auth_date - current_time > 60:
+            return None
+
+        if not parsed_data.get("user"):
             return None
 
         return parsed_data
@@ -90,6 +113,7 @@ def verify_telegram_init_data(init_data):
     except Exception:
         logging.exception("Ошибка проверки Telegram initData")
         return None
+
 
 logging.basicConfig(level=logging.INFO)
 
@@ -221,6 +245,10 @@ def schedule_save(method, params=None, data=None):
 
 class ColorStates(StatesGroup):
     waiting_for_color = State()
+
+
+class AdminReplyStates(StatesGroup):
+    waiting_for_reply = State()
 
 
 @dp.message(CommandStart())
@@ -390,20 +418,36 @@ async def add_color_finish(message: Message, state: FSMContext):
             "❌ Неверный формат. Пример: Бирюзовый | #28B6B0"
         )
 
+
 @web.middleware
+
 async def cors_middleware(request, handler):
+    origin = request.headers.get("Origin", "")
+
+    allowed_origins = {
+        "https://besari11.github.io",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+    }
+
     if request.method == "OPTIONS":
         response = web.Response(status=204)
     else:
         response = await handler(request)
 
-    response.headers["Access-Control-Allow-Origin"] = "*"
-    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    if origin in allowed_origins:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        response.headers["Vary"] = "Origin"
 
     return response
+
+
+
 async def get_available_colors(request):
-    # Отдаём данные из памяти, без запроса к Supabase
     available = [
         {
             "id": c["id"],
@@ -414,18 +458,194 @@ async def get_available_colors(request):
         if c["enabled"]
     ]
 
-    return web.json_response(
-        available,
-        headers={"Access-Control-Allow-Origin": "*"}
-    )
+    return web.json_response(available)
+
+
+# Единый серверный каталог.
+# Цены здесь являются источником истины для оформления заказа.
+SERVER_CATALOG = {
+    "color_a4": {
+        "name": "Цветная печать А4",
+        "unit": "лист",
+        "price": 15,
+        "discount_from": 10,
+        "discount_price": 10
+    },
+    "bw_a4": {
+        "name": "Ч/б печать А4",
+        "unit": "лист",
+        "price": 10
+    },
+    "copy_color": {
+        "name": "Цветная ксерокопия А4",
+        "unit": "лист",
+        "price": 15,
+        "discount_from": 10,
+        "discount_price": 10
+    },
+    "copy_bw": {
+        "name": "Ч/б ксерокопия А4",
+        "unit": "лист",
+        "price": 10,
+        "discount_from": 10,
+        "discount_price": 10
+    },
+    "scan_bw": {
+        "name": "Ч/б сканирование",
+        "unit": "лист",
+        "price": 10
+    },
+    "scan_color": {
+        "name": "Цветное сканирование",
+        "unit": "лист",
+        "price": 15,
+        "discount_from": 10,
+        "discount_price": 10
+    },
+    "photo_id": {
+        "name": "Фото на документы",
+        "unit": "комплект",
+        "price": 400
+    },
+    "photo_10x15": {
+        "name": "Печать фото 10×15",
+        "unit": "шт.",
+        "price": 25,
+        "discount_from": 10,
+        "discount_price": 20
+    },
+    "photo_a5": {
+        "name": "Печать фото А5",
+        "unit": "шт.",
+        "price": 50,
+        "discount_from": 10,
+        "discount_price": 40
+    },
+    "photo_a4": {
+        "name": "Печать фото А4",
+        "unit": "шт.",
+        "price": 100,
+        "discount_from": 5,
+        "discount_price": 80
+    },
+    "photo_a3": {
+        "name": "Печать фото А3",
+        "unit": "шт.",
+        "price": 200,
+        "discount_from": 5,
+        "discount_price": 150
+    },
+    "stickers_a4": {
+        "name": "Печать наклеек А4",
+        "unit": "лист",
+        "price": 120
+    },
+    "cut": {
+        "name": "Фигурная резка",
+        "unit": "лист",
+        "price": 20
+    },
+    "lam_a4": {
+        "name": "Ламинирование А4",
+        "unit": "шт.",
+        "price": 35
+    },
+    "lam_a3": {
+        "name": "Ламинирование А3",
+        "unit": "шт.",
+        "price": 70
+    },
+    "postcard": {
+        "name": "Открытки",
+        "unit": "шт.",
+        "price": 100,
+        "from": True
+    },
+    "business": {
+        "name": "Визитки",
+        "unit": "шт.",
+        "price": 8
+    },
+    "flyer": {
+        "name": "Листовки",
+        "unit": "шт.",
+        "price": 7
+    },
+    "booklet": {
+        "name": "Буклеты",
+        "unit": "шт.",
+        "price": 20
+    },
+    "certificate": {
+        "name": "Сертификаты",
+        "unit": "шт.",
+        "price": 25,
+        "from": True
+    },
+    "invitation": {
+        "name": "Пригласительные",
+        "unit": "шт.",
+        "price": 20,
+        "from": True
+    },
+    "envelope": {
+        "name": "Конверты",
+        "unit": "шт.",
+        "price": 20,
+        "from": True
+    },
+    "stickerpack": {
+        "name": "Стикерпаки",
+        "unit": "шт.",
+        "price": 130,
+        "from": True
+    },
+    "notebook": {
+        "name": "Блокноты на кольцах",
+        "unit": "шт.",
+        "price": 200,
+        "from": True
+    },
+    "case17": {
+        "name": "Чехол для iPhone 17 Pro Max",
+        "unit": "шт.",
+        "price": 350
+    },
+    "case16pro": {
+        "name": "Чехол для iPhone 16 Pro",
+        "unit": "шт.",
+        "price": 350
+    },
+    "case16": {
+        "name": "Чехол для iPhone 16",
+        "unit": "шт.",
+        "price": 350
+    },
+    "design": {
+        "name": "Разработка дизайна",
+        "unit": "заказ",
+        "price": 500,
+        "from": True
+    },
+    "3d": {
+        "name": "3D-печать",
+        "unit": "заказ",
+        "price": None,
+        "custom": True
+    }
+}
+
+
+MAX_FILE_SIZE = 15 * 1024 * 1024
+MAX_TOTAL_FILE_SIZE = 50 * 1024 * 1024
 
 
 async def create_order(request):
     try:
         reader = await request.multipart()
-
         order = {}
         files = []
+        total_file_size = 0
 
         while True:
             part = await reader.next()
@@ -434,32 +654,53 @@ async def create_order(request):
                 break
 
             if part.name == "files":
-                if part.filename:
-                    if len(files) >= 8:
-                        return web.json_response(
-                            {"error": "Можно прикрепить не более 8 файлов"},
-                            status=400
-                        )
+                if not part.filename:
+                    continue
 
-                    file_data = await part.read(decode=False)
+                if len(files) >= 8:
+                    return web.json_response(
+                        {"error": "Можно прикрепить не более 8 файлов"},
+                        status=400
+                    )
 
-                    if file_data:
-                        files.append(
-                            BufferedInputFile(
-                                file_data,
-                                filename=part.filename
-                            )
+                file_data = await part.read(decode=False)
+                file_size = len(file_data)
+
+                if file_size > MAX_FILE_SIZE:
+                    return web.json_response(
+                        {"error": "Один файл не должен превышать 15 МБ"},
+                        status=400
+                    )
+
+                total_file_size += file_size
+
+                if total_file_size > MAX_TOTAL_FILE_SIZE:
+                    return web.json_response(
+                        {"error": "Общий размер файлов не должен превышать 50 МБ"},
+                        status=400
+                    )
+
+                if file_data:
+                    filename = part.filename.replace("\\", "/").split("/")[-1]
+                    filename = filename[:128] or "attachment"
+
+                    files.append(
+                        BufferedInputFile(
+                            file_data,
+                            filename=filename
                         )
+                    )
+
             else:
                 order[part.name] = await part.text()
 
-        # Проверяем подлинность Telegram
-        init_data = order.get("initData", "")
-        verified_data = verify_telegram_init_data(init_data)
+        verified_data = verify_telegram_init_data(
+            order.get("initData", "")
+        )
 
         if not verified_data:
             return web.json_response(
-                {"error": "Проверка Telegram не пройдена"},
+                {"error": "Проверка Telegram не пройдена. Открой приложение через бота."},
                 status=403
             )
 
@@ -472,71 +713,184 @@ async def create_order(request):
 
         telegram_id = telegram_user.get("id")
 
-        if not telegram_id or str(telegram_id) != str(order.get("userId")):
+        if not isinstance(telegram_id, int) or telegram_id <= 0:
             return web.json_response(
-                {"error": "Несовпадение пользователя"},
+                {"error": "Не удалось определить пользователя Telegram"},
                 status=403
             )
 
-        order["userId"] = str(telegram_id)
-        order["userName"] = telegram_user.get(
-            "first_name", "Клиент"
-        )
-
-        # Проверяем данные заказа
-        model_url = order.get("modelUrl", "").strip()
-        quantity = order.get("quantity", "1").strip()
-
-        if not files and not model_url:
-            return web.json_response(
-                {"error": "Нет файла или ссылки на модель"},
-                status=400
-            )
-
-        if model_url and not model_url.startswith(("https://", "http://")):
-            return web.json_response(
-                {"error": "Ссылка должна начинаться с http:// или https://"},
-                status=400
-            )
-
-        if len(model_url) > 2000:
-            return web.json_response(
-                {"error": "Слишком длинная ссылка"},
-                status=400
-            )
-
         try:
-            quantity = int(quantity)
-            if quantity < 1 or quantity > 999:
-                raise ValueError
+            cart = json.loads(order.get("cart", "[]"))
         except (ValueError, TypeError):
+            cart = []
+
+        if not isinstance(cart, list) or not cart or len(cart) > 60:
             return web.json_response(
-                {"error": "Некорректное количество изделий"},
+                {"error": "Корзина пуста или содержит слишком много позиций"},
                 status=400
             )
 
-        comment = order.get("comment", "").strip()
+        lines = []
+        total = 0
+        custom_count = 0
+        from_count = 0
 
-        if len(comment) > 1000:
+        for item in cart:
+            if not isinstance(item, dict):
+                return web.json_response(
+                    {"error": "Некорректная позиция в заказе"},
+                    status=400
+                )
+
+            item_id = str(item.get("id", ""))
+            service = SERVER_CATALOG.get(item_id)
+
+            if service is None:
+                return web.json_response(
+                    {"error": "Неизвестная услуга в корзине"},
+                    status=400
+                )
+
+            try:
+                qty = int(item.get("qty", 1))
+            except (ValueError, TypeError):
+                qty = 0
+
+            if qty < 1 or qty > 999:
+                return web.json_response(
+                    {"error": "Некорректное количество"},
+                    status=400
+                )
+
+            # Название и единица измерения берутся только с сервера.
+            name = service["name"]
+            unit = service["unit"]
+
+            detail = str(item.get("detail", ""))[:300]
+            detail = detail.replace("\x00", "").strip()
+            color_id = str(item.get("color", "")).strip()
+            color_name = ""
+
+            if item_id == "3d":
+                selected_color = next(
+                    (
+                        color for color in COLORS
+                        if color["id"] == color_id and color["enabled"]
+                    ),
+                    None
+                )
+
+                if not selected_color:
+                    return web.json_response(
+                        {"error": "Выбери доступный цвет пластика"},
+                        status=400
+                    )
+
+                color_name = selected_color["name"]
+
+            elif color_id:
+                return web.json_response(
+                    {"error": "Цвет можно выбрать только для 3D-печати"},
+                    status=400
+                )
+
+            if service.get("custom"):
+                custom_count += 1
+                amount_text = "стоимость уточняется"
+
+            elif service.get("from"):
+                from_count += 1
+                starting_amount = service["price"] * qty
+                amount_text = (
+                    f"от {starting_amount:.2f} ₽ — "
+                    "окончательная стоимость уточняется"
+                )
+
+            else:
+                base_price = service["price"]
+                discount_from = service.get("discount_from")
+                discount_price = service.get("discount_price")
+
+                price = (
+                    discount_price
+                    if discount_from and qty >= discount_from
+                    else base_price
+                )
+
+                amount = price * qty
+                total += amount
+                amount_text = f"{amount:.2f} ₽"
+
+            line = (
+                f"• {name} — {qty} × {unit} — {amount_text}"
+            )
+
+            if detail:
+                line += f"\n  Детали: {detail}"
+
+            if color_name:
+                line += f"\n  Цвет пластика: {color_name}"
+
+            lines.append(line)            
+
+            
+        model_url = order.get("modelUrl", "").strip()
+
+        if model_url and (
+            not model_url.startswith(("https://", "http://"))
+            or len(model_url) > 2000
+        ):
             return web.json_response(
-                {"error": "Комментарий слишком длинный"},
+                {"error": "Проверь ссылку: нужен корректный адрес http:// или https://"},
                 status=400
             )
 
-        # Формируем сообщение администратору
+        comment = order.get("comment", "").strip()[:1000]
+        customer_name = order.get("customerName", "").strip()[:80]
+        customer_contact = order.get("customerContact", "").strip()[:100]
+
+        username = telegram_user.get("username")
+        username_line = f"\n🔗 Username: @{username}" if username else ""
+
+        order_id = uuid.uuid4().hex[:8].upper()
+
         text = (
-            "📦 НОВЫЙ ЗАКАЗ НА 3D-ПЕЧАТЬ\n\n"
-            f"👤 Клиент: {order['userName']}\n"
-            f"🆔 Telegram ID: {order['userId']}\n\n"
-            f"🧵 Материал: {order.get('material', 'Не указан')}\n"
-            f"🎨 Цвет: {order.get('color', 'Не указан')}\n"
-            f"🔢 Количество: {quantity}\n"
-            f"💬 Комментарий: {comment or 'Нет'}\n\n"
-            f"🔗 Ссылка на модель: {model_url or 'Не указана'}\n"
-            f"📎 Файлов: {len(files)}"
+            f"📦 НОВЫЙ ЗАКАЗ №{order_id}\n\n"
+            f"👤 Клиент: {customer_name or telegram_user.get('first_name', 'Клиент')}\n"
+            f"🆔 Telegram ID: {telegram_id}{username_line}\n"
+            f"☎️ Контакт: {customer_contact or 'Не указан'}\n\n"
+            "🧾 СОСТАВ ЗАКАЗА\n"
+            + "\n".join(lines)
+            + f"\n\n💰 Итого по фиксированным ценам: {total:.2f} ₽"
+            + (
+                f"\n🧮 Позиций с индивидуальным расчётом: {custom_count}"
+                if custom_count else ""
+            )
+            + (
+                f"\n📌 Позиций с ценой «от»: {from_count}"
+                if from_count else ""
+            )
+            + f"\n\n💬 Комментарий: {comment or 'Нет'}"
+            + f"\n🔗 Ссылка: {model_url or 'Нет'}"
+            + f"\n📎 Файлов: {len(files)}"
         )
 
-        await bot.send_message(ADMIN_ID, text)
+        keyboard = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text="✉️ Ответить клиенту",
+                        callback_data=f"reply:{telegram_id}"
+                    )
+                ]
+            ]
+        )
+
+        await bot.send_message(
+            ADMIN_ID,
+            text,
+            reply_markup=keyboard
+        )
 
         for file in files:
             await bot.send_document(
@@ -544,7 +898,9 @@ async def create_order(request):
                 document=file
             )
 
-        return web.json_response({"success": True})
+        return web.json_response(
+            {"success": True, "order_id": order_id}
+        )
 
     except Exception:
         logging.exception("Ошибка приёма заказа")
@@ -553,6 +909,46 @@ async def create_order(request):
             {"error": "Не удалось принять заказ"},
             status=500
         )
+
+
+
+@dp.callback_query(F.data.startswith("reply:"))
+async def start_admin_reply(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Нет доступа", show_alert=True)
+        return
+    client_id = callback.data.split(":", 1)[1]
+    await state.update_data(reply_client_id=client_id)
+    await state.set_state(AdminReplyStates.waiting_for_reply)
+    await callback.message.answer(f"Напиши сообщение клиенту (Telegram ID: {client_id}). Следующее отправленное тобой сообщение уйдёт клиенту от имени бота. Для отмены отправь /cancel.")
+    await callback.answer()
+
+
+@dp.message(Command("cancel"), AdminReplyStates.waiting_for_reply)
+async def cancel_admin_reply(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        return
+    await state.clear()
+    await message.answer("Отправка клиенту отменена.")
+
+
+@dp.message(AdminReplyStates.waiting_for_reply)
+async def send_admin_reply(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        return
+    data = await state.get_data()
+    client_id = data.get("reply_client_id")
+    if not client_id:
+        await state.clear()
+        await message.answer("Не найден клиент. Попробуй снова.")
+        return
+    try:
+        await bot.copy_message(chat_id=int(client_id), from_chat_id=message.chat.id, message_id=message.message_id)
+        await message.answer("✅ Сообщение отправлено клиенту от имени бота.")
+    except Exception:
+        logging.exception("Не удалось отправить сообщение клиенту")
+        await message.answer("❌ Не удалось отправить сообщение. Возможно, клиент ещё не запускал бота или заблокировал его.")
+    await state.clear()
 
 @dp.message()
 async def receive_order(message: Message):
@@ -601,11 +997,10 @@ async def main():
 
         app = web.Application(
     middlewares=[cors_middleware],
-    client_max_size=50 * 1024 * 1024
+    client_max_size=55 * 1024 * 1024
 )
         app.router.add_get("/api/colors", get_available_colors)
         app.router.add_post("/api/orders", create_order)
-        logging.info("ПРОВЕРКА: маршрут POST /api/orders зарегистрирован")
         logging.info("ПРОВЕРКА: маршрут POST /api/orders зарегистрирован")
 
         runner = web.AppRunner(app)
@@ -618,7 +1013,11 @@ async def main():
         logging.info("API запущен на порту %s", port)
 
         try:
-            await dp.start_polling(bot)
+            if os.getenv("LOCAL_API_ONLY") == "1":
+                logging.info("Локальный режим: API работает без Telegram polling")
+                await asyncio.Event().wait()
+            else:
+                await dp.start_polling(bot)
         finally:
             await runner.cleanup()
 
@@ -635,3 +1034,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+

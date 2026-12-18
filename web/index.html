@@ -90,7 +90,7 @@ body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;paddi
 const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
-const API_URL = ['localhost', '127.0.0.1'].includes(location.hostname)
+const API_URL = location.pathname.startsWith('/shop/') ? location.origin : ['localhost', '127.0.0.1'].includes(location.hostname)
     ? 'http://127.0.0.1:8080'
     : 'https://besari11-3d-print-miniapp.fadehost.app';
 
@@ -280,6 +280,7 @@ function renderServices() {
     el.replaceChildren();
 
     category.items.forEach(item => {
+        if (item.enabled === false) return;
         const card = document.createElement('div');
         card.className = 'service';
         const top = document.createElement('div');
@@ -530,10 +531,51 @@ document.getElementById('submitOrder').addEventListener('click', async () => {
     }
 });
 
+async function loadServerCatalog() {
+    try {
+        const response = await fetch(API_URL + '/api/catalog');
+        if (!response.ok) throw new Error('Каталог недоступен');
+        const server = await response.json();
+        for (const category of catalog) for (const item of category.items) {
+            const entry = server[item.id];
+            if (!entry) { item.enabled = false; continue; }
+            item.enabled = entry.enabled !== false;
+            if (entry.price != null) item.price = entry.price;
+            if (entry.discount_from && entry.discount_price != null)
+                item.discount = {from: entry.discount_from, price: entry.discount_price};
+        }
+    } catch (error) { console.error('Не удалось обновить каталог', error); }
+}
+
+async function restoreOrder() {
+    const id = new URLSearchParams(location.search).get('repeat');
+    if (!id || !tg || !tg.initData) return;
+    try {
+        const response = await fetch(API_URL + '/api/portal/repeat/' + encodeURIComponent(id), {
+            headers: {'X-Telegram-Init-Data': tg.initData}
+        });
+        if (!response.ok) throw new Error('Заказ недоступен');
+        const data = await response.json();
+        let skipped = 0;
+        for (const old of data.items || []) {
+            const service = findService(old.id);
+            const color = availableColors.find(c => c.id === old.color);
+            if (!service || service.enabled === false || (old.id === '3d' && !color)) { skipped++; continue; }
+            const detail = old.detail || '', colorId = old.color || '';
+            cart.push({key:old.id + '|' + detail + '|' + colorId, id:old.id,
+                qty:Math.max(1, Math.min(999, Number(old.qty) || 1)), detail,
+                color:colorId, colorName:color ? color.name : ''});
+        }
+        renderCart();
+        if (skipped) alert('Некоторые услуги больше недоступны и не добавлены.');
+    } catch (error) { alert('Не удалось загрузить прошлый заказ.'); }
+}
+
 async function initApp() {
     renderCategories();
     renderCart();
-    await loadColors();
+    await Promise.all([loadColors(), loadServerCatalog()]);
+    await restoreOrder();
     renderServices();
 }
 initApp();

@@ -22,9 +22,11 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     InlineKeyboardButton,
     BufferedInputFile,
+    WebAppInfo,
 )
 from aiogram.client.session.aiohttp import AiohttpSession
 from dotenv import load_dotenv
+from order_service import OrderStore, install_portal
 
 load_dotenv()
 
@@ -134,6 +136,34 @@ COLORS = []
 db_session = None
 db_write_lock = asyncio.Lock()
 background_tasks = set()
+
+order_store = OrderStore(lambda: db_session, SUPABASE_URL,
+                         lambda: os.getenv("SUPABASE_SERVICE_ROLE_KEY") or SUPABASE_KEY)
+PORTAL_BASE_URL = os.getenv("PORTAL_BASE_URL", "https://besari11-3d-print-miniapp.fadehost.app").rstrip("/")
+
+_catalog_defaults = None
+
+async def apply_catalog():
+    global _catalog_defaults
+    if _catalog_defaults is None:
+        import copy
+        _catalog_defaults = copy.deepcopy(SERVER_CATALOG)
+    settings = await order_store.request("GET", "print_catalog_settings", params={"select": "*"})
+    SERVER_CATALOG.clear()
+    import copy
+    SERVER_CATALOG.update(copy.deepcopy(_catalog_defaults))
+    for item in settings:
+        service = SERVER_CATALOG.get(item["id"])
+        if service is not None:
+            service["enabled"] = item["enabled"]
+            if item["price"] is not None and not service.get("custom"):
+                service["price"] = item["price"]
+
+def make_portal_keyboard(admin=False):
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="📊 Панель администратора" if admin else "📦 Мои заказы",
+                             web_app=WebAppInfo(url=PORTAL_BASE_URL + "/portal"))
+    ]])
 
 
 async def supabase_request(method, params=None, data=None):
@@ -257,15 +287,23 @@ async def start(message: Message):
         await message.answer(
             "Привет! 👋\n\n"
             "Панель администратора сервиса 3D-печати.\n\n"
-            "Для управления цветами используй /colors"
+            "Для управления цветами используй /colors",
+            reply_markup=make_portal_keyboard(True)
         )
     else:
         await message.answer(
             "Привет! 👋\n\n"
             "Добро пожаловать в сервис заказов 3D-печати!\n\n"
-            "Нажми кнопку «Оформить заказ» в меню бота."
+            "Нажми кнопку «Оформить заказ» в меню бота.",
+            reply_markup=make_portal_keyboard()
         )
 
+
+@dp.message(Command("orders", "admin"))
+async def open_portal(message: Message):
+    if not message.from_user:
+        return
+    await message.answer("Открыть заказы", reply_markup=make_portal_keyboard(is_admin(message.from_user.id)))
 
 @dp.message(Command("colors"))
 async def show_colors(message: Message):
@@ -731,6 +769,7 @@ async def create_order(request):
             )
 
         lines = []
+        stored_items = []
         total = 0
         custom_count = 0
         from_count = 0
@@ -745,7 +784,7 @@ async def create_order(request):
             item_id = str(item.get("id", ""))
             service = SERVER_CATALOG.get(item_id)
 
-            if service is None:
+            if service is None or not service.get("enabled", True):
                 return web.json_response(
                     {"error": "Неизвестная услуга в корзине"},
                     status=400
@@ -836,6 +875,8 @@ async def create_order(request):
             if color_name:
                 line += f"\n  Цвет пластика: {color_name}"
 
+            stored_items.append({"id": item_id, "name": name, "qty": qty, "unit": unit,
+                                 "detail": detail, "color": color_id, "color_name": color_name})
             lines.append(line)            
 
             
@@ -858,6 +899,17 @@ async def create_order(request):
         username_line = f"\n🔗 Username: @{username}" if username else ""
 
         order_id = uuid.uuid4().hex[:8].upper()
+
+        await order_store.create({
+            "id": order_id, "telegram_id": telegram_id,
+            "customer_name": customer_name or telegram_user.get("first_name", "Клиент"),
+            "customer_contact": customer_contact, "username": username or "",
+            "items": stored_items, "comment": comment, "model_url": model_url,
+            "attachment_count": len(files), "fixed_total": total,
+            "needs_quote": bool(custom_count or from_count),
+            "amount": None if custom_count or from_count else total,
+            "status": "new", "payment_status": "unpaid"
+        })
 
         text = (
             f"📦 НОВЫЙ ЗАКАЗ №{order_id}\n\n"
@@ -891,17 +943,12 @@ async def create_order(request):
             ]
         )
 
-        await bot.send_message(
-            ADMIN_ID,
-            text,
-            reply_markup=keyboard
-        )
-
-        for file in files:
-            await bot.send_document(
-                ADMIN_ID,
-                document=file
-            )
+        try:
+            await bot.send_message(ADMIN_ID, text, reply_markup=keyboard)
+            for file in files:
+                await bot.send_document(ADMIN_ID, document=file)
+        except Exception:
+            logging.exception("Не удалось отправить уведомление по заказу %s", order_id)
 
         return web.json_response(
             {"success": True, "order_id": order_id}
@@ -999,11 +1046,16 @@ async def main():
 
     try:
         await initialize_colors()
+        await apply_catalog()
 
         app = web.Application(
     middlewares=[cors_middleware],
     client_max_size=55 * 1024 * 1024
 )
+        install_portal(app, order_store, verify_telegram_init_data, ADMIN_ID, bot, SERVER_CATALOG, apply_catalog)
+        async def public_catalog(request):
+            return web.json_response(SERVER_CATALOG)
+        app.router.add_get("/api/catalog", public_catalog)
         app.router.add_get("/api/colors", get_available_colors)
         app.router.add_post("/api/orders", create_order)
         logging.info("ПРОВЕРКА: маршрут POST /api/orders зарегистрирован")

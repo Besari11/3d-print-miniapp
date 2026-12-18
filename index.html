@@ -153,6 +153,7 @@ function renderServices() {
     el.replaceChildren();
 
     category.items.forEach(item => {
+        if (item.enabled === false) return;
         const card = document.createElement('div');
         card.className = 'service';
 
@@ -530,11 +531,27 @@ document.getElementById('submitOrder').addEventListener('click', async () => {
     }
 });
 
+async function loadServerCatalog() {
+    try {
+        const response = await fetch(API_URL + '/api/catalog');
+        if (!response.ok) throw new Error('Каталог недоступен');
+        const server = await response.json();
+        for (const category of catalog) for (const item of category.items) {
+            const entry = server[item.id];
+            if (!entry) { item.enabled = false; continue; }
+            item.enabled = entry.enabled !== false;
+            if (entry.price != null) item.price = entry.price;
+            if (entry.discount_from && entry.discount_price != null)
+                item.discount = {from: entry.discount_from, price: entry.discount_price};
+        }
+    } catch (error) { console.error('Не удалось обновить каталог', error); }
+}
+
 async function initApp() {
     renderCategories();
     renderCart();
 
-    await loadColors();
+    await Promise.all([loadColors(), loadServerCatalog()]);
 
     renderServices();
 }

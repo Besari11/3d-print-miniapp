@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Davai Print · Заказы</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#101110;--surface:#191b19;--raised:#222420;--line:#34372f;--text:#f5f1e7;--muted:#a7a99e;--gold:#e9c98e;--green:#91cfaa;--red:#ef9b95;--blue:#9ebce9;--radius:19px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#262419 0%,var(--bg) 46%);color:var(--text);font:15px/1.45 system-ui,-apple-system,sans-serif}button,input,select{font:inherit}button,select{cursor:pointer}button{color:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}button{border:1px solid var(--line);background:var(--raised);border-radius:12px;padding:10px 15px}button:hover{border-color:var(--gold)}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--gold);color:#201a0d;border-color:transparent;font-weight:700}.shell{max-width:1440px;margin:auto;min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}aside{border-right:1px solid var(--line);padding:26px 17px;background:#141613;position:sticky;top:0;height:100vh}.brand{display:flex;gap:11px;align-items:center;margin:0 5px 33px}.mark{width:42px;height:42px;border-radius:13px;background:var(--gold);color:#242014;display:grid;place-items:center;font-size:23px;font-weight:900}.brand b{font-size:19px;display:block}.sub,.muted{color:var(--muted);font-size:13px}.nav{display:grid;gap:6px}.nav button{text-align:left;background:transparent;border-color:transparent}.nav button.active{background:#343023;color:var(--gold);border-color:#55482e}.nav span{display:inline-block;width:26px}main{padding:30px clamp(16px,3.5vw,50px) 60px;min-width:0}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,42px);letter-spacing:-1.5px;line-height:1.1}h2{font-size:21px;letter-spacing:-.5px}h3{font-size:16px}.eyebrow{color:var(--gold);text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:750;margin-bottom:9px}.head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:24px}.head p{margin-top:8px}.toolbar,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.toolbar{margin-bottom:20px}.toolbar button.active{background:#393322;border-color:var(--gold);color:var(--gold)}input,select{background:#141613;color:var(--text);border:1px solid var(--line);padding:10px 12px;border-radius:11px;min-width:0}input[type=date]{max-width:170px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:18px}.card,.metric{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius)}.metric{padding:17px;min-width:0}.metric .value{font-size:clamp(21px,2.7vw,35px);font-weight:750;letter-spacing:-1px;margin:8px 0;overflow-wrap:anywhere}.metric .icon{color:var(--gold);font-size:19px}.card{padding:20px;margin-bottom:16px;min-width:0}.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}.grid2{display:grid;grid-template-columns:1.7fr 1fr;gap:15px}.chart{width:100%;height:220px;display:block;overflow:visible}.chart text{fill:var(--muted);font:11px system-ui}.barrow{margin:13px 0}.bartrack{height:8px;border-radius:10px;background:var(--raised);overflow:hidden;margin-top:6px}.barfill{height:100%;background:var(--gold);border-radius:10px}.list{display:grid;gap:9px}.order{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;background:var(--raised);padding:13px 15px;gap:10px}.order b{display:block}.badge{display:inline-block;border-radius:30px;padding:4px 10px;background:#37392f;color:var(--muted);font-size:12px;white-space:nowrap}.badge.ready,.badge.completed,.badge.paid{background:#233c2c;color:var(--green)}.badge.working,.badge.accepted{background:#263649;color:var(--blue)}.badge.new{background:#443923;color:var(--gold)}.badge.cancelled{background:#462b2a;color:var(--red)}.empty{color:var(--muted);text-align:center;padding:30px 10px}.hidden{display:none!important}.notice{padding:12px 15px;background:#352d1d;border:1px solid #655134;border-radius:12px;margin-bottom:16px;color:var(--gold)}dialog{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;width:min(540px,calc(100% - 24px));max-height:90vh;padding:22px}dialog::backdrop{background:#000a;backdrop-filter:blur(3px)}.detail{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:13px;color:var(--muted)}.catalogrow{display:grid;grid-template-columns:1fr 95px auto auto;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.catalogrow input{width:100%}.catalogrow input[type=checkbox]{width:auto}.toast{position:fixed;bottom:18px;right:18px;max-width:calc(100vw - 36px);background:#373326;color:var(--gold);border:1px solid #665536;padding:12px 18px;border-radius:13px;z-index:5}.sectiontitle{margin:20px 0 12px}.right{text-align:right}.items{padding-left:19px}.items li{margin:7px 0}
+@media(max-width:1000px){.shell{grid-template-columns:175px minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}@media(max-width:680px){.shell{display:block}aside{position:static;height:auto;padding:13px 13px 0;border-right:0;border-bottom:1px solid var(--line)}.brand{margin:0 0 12px}.mark{width:34px;height:34px}.nav{display:flex;overflow:auto;gap:3px}.nav button{white-space:nowrap;padding:9px}.nav span{width:19px}main{padding:20px 13px 38px}.head{align-items:start;flex-direction:column}.metric,.card{padding:13px}.catalogrow{grid-template-columns:1fr 75px auto}.catalogrow button{grid-column:1/-1}.order{align-items:start}.chart{height:180px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+<div class="brand"><div class="mark">D</div><div><b>Davai Print</b><div class="sub" id="role">Заказы</div></div></div>
+<nav class="nav" id="nav"></nav>
+</aside>
+<main>
+<div id="message" class="notice">Подключение к Telegram…</div>
+<div id="content" class="hidden">
+<div class="head"><div><div class="eyebrow" id="eyebrow">Davai Print</div><h1 id="title"></h1><p class="muted" id="subtitle"></p></div><button id="refresh">↻ Обновить</button></div>
+<div id="period" class="toolbar">
+<button data-period="day">Сегодня</button><button data-period="week">Неделя</button><button data-period="month">Месяц</button><button data-period="all">Всё время</button><button data-period="custom">Период</button>
+<div id="dates" class="row hidden"><input type="date" id="from" aria-label="С даты"><input type="date" id="to" aria-label="По дату"><button id="apply">Применить</button></div>
+</div>
+<div id="view"></div>
+</div>
+</main>
+</div>
+<dialog id="detail"><div class="cardhead"><h2 id="detailTitle">Заказ</h2><button id="close" aria-label="Закрыть">✕</button></div><div id="detailBody"></div></dialog>
+<div class="toast hidden" id="toast" role="status"></div>
+<script>
+const tg=window.Telegram&&window.Telegram.WebApp;
+const labels={new:'Новый',accepted:'Принят',working:'В работе',ready:'Готов к выдаче',completed:'Завершён',cancelled:'Отменён'};
+const money=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(Number(n)||0)+' ₽';
+const date=s=>new Date(s).toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const $=id=>document.getElementById(id);
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+let admin=false,tab='dashboard',period='month',orders=[],payments=[],previous=null,catalog={},bounds={},timer;
+function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.add('hidden'),3500)}
+async function api(path,options={}){
+ const headers={'X-Telegram-Init-Data':tg.initData,...options.headers};
+ if(options.body)headers['Content-Type']='application/json';
+ const r=await fetch(path,{...options,headers});
+ if(!r.ok)throw new Error(r.status===403?'Нет доступа. Открой панель из бота.':'Ошибка сервера ('+r.status+')');
+ return r;
+}
+function localDay(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function getBounds(){
+ const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()),end=new Date(start);end.setDate(end.getDate()+1);
+ if(period==='all')return {};
+ if(period==='week')start.setDate(start.getDate()-6);
+ if(period==='month')start.setDate(1);
+ if(period==='custom'){
+  if(!$('from').value||!$('to').value||$('from').value>$('to').value)throw new Error('Выбери корректный период');
+  const a=new Date($('from').value+'T00:00:00'),b=new Date($('to').value+'T00:00:00');b.setDate(b.getDate()+1);
+  return {start:a.toISOString(),end:b.toISOString()};
+ }
+ return {start:start.toISOString(),end:end.toISOString()};
+}
+function query(extra={}){return new URLSearchParams({...bounds,...extra}).toString()}
+function nav(){
+ const entries=admin?[['dashboard','◈','Обзор'],['orders','▤','Заказы'],['clients','♙','Клиенты'],['catalog','◇','Каталог']]:[['orders','▤','Мои заказы']];
+ $('nav').replaceChildren();
+ for(const [id,icon,label] of entries){const b=el('button',tab===id?'active':'');b.append(el('span','',icon),document.createTextNode(label));b.onclick=()=>{tab=id;if(id==='catalog')load();else render()};$('nav').append(b)}
+}
+function badge(status){return el('span','badge '+status,labels[status]||({paid:'Оплачен',unpaid:'Не оплачен'}[status])||status)}
+function orderList(rows){
+ const list=el('div','list');
+ if(!rows.length){list.append(el('div','empty','Заказов за этот период нет'));return list}
+ for(const o of rows){const b=el('button','order');const left=el('div');left.append(el('b','','№ '+o.id),el('div','muted',date(o.created_at)+(admin?' · '+o.customer_name:'')));
+ const right=el('div','right');right.append(badge(o.status),el('div','muted',o.amount==null?'Цена уточняется':money(o.amount)));b.append(left,right);b.onclick=()=>openOrder(o);list.append(b)}
+ return list;
+}
+function card(title){const c=el('section','card');const h=el('div','cardhead');h.append(el('h2','',title));c.append(h);return c}
+function metric(label,value,sub,icon){const c=el('div','metric');c.append(el('div','icon',icon),el('div','muted',label),el('div','value',value),el('div','muted',sub));return c}
+function chart(rows){
+ const groups=new Map();
+ for(const o of rows){const key=localDay(new Date(o.paid_at));const v=groups.get(key)||0;groups.set(key,v+(Number(o.amount)||0))}
+ let points=[...groups].sort((a,b)=>a[0].localeCompare(b[0]));
+ if(!points.length)return el('div','empty','Нет данных для графика');
+ if(points.length>31)points=points.slice(-31);
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 520 210');svg.classList.add('chart');
+ function shape(tag,attrs,text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text)n.textContent=text;svg.append(n);return n}
+ const max=Math.max(1,...points.map(p=>p[1])),w=460/points.length;
+ for(let i=0;i<4;i++){const y=15+i*51;shape('line',{x1:12,y1:y,x2:508,y2:y,stroke:'#36392f','stroke-dasharray':'4 5'})}
+ points.forEach(([key,v],i)=>{const h=v/max*153,x=24+i*w;const bar=shape('rect',{x:x+2,y:168-h,width:Math.max(3,w-6),height:Math.max(2,h),rx:4,fill:'#e9c98e'});const t=document.createElementNS(ns,'title');t.textContent=key+' · '+money(v);bar.append(t);if(i%Math.max(1,Math.ceil(points.length/6))===0)shape('text',{x:x+w/2,y:195,'text-anchor':'middle'},key.slice(8)+'.'+key.slice(5,7))});
+ return svg;
+}
+function dashboard(view){
+ const paid=payments,sum=paid.reduce((a,o)=>a+Number(o.amount||0),0),clients=new Set(orders.map(o=>o.telegram_id)).size;
+ const metrics=el('div','metrics');metrics.append(metric('Касса',money(sum),previous?'До этого: '+money(previous.cash):'Подтверждённые оплаты','₽'),metric('Заказы',orders.length,previous?'До этого: '+previous.count:'За выбранный период','▤'),metric('Клиенты',clients,'Уникальные за период','♙'),metric('Средний чек',money(paid.length?sum/paid.length:0),'По оплаченным','◈'));view.append(metrics);
+ const grid=el('div','grid2'),graph=card('Динамика кассы'),stats=card('Статусы заказов');graph.append(el('p','muted','По дате получения оплаты'),chart(payments));
+ for(const [key,label] of Object.entries(labels)){const count=orders.filter(o=>o.status===key).length;const r=el('div','barrow');r.append(el('div','muted',label+' · '+count));const track=el('div','bartrack'),fill=el('div','barfill');fill.style.width=(orders.length?count/orders.length*100:0)+'%';track.append(fill);r.append(track);stats.append(r)}
+ grid.append(graph,stats);view.append(grid);
+ const popular=card('Популярные услуги'),counts=new Map();
+ for(const o of orders)for(const i of o.items||[])counts.set(i.name,(counts.get(i.name)||0)+Number(i.qty||0));
+ const ranked=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,6);
+ for(const [name,count] of ranked){const line=el('div','barrow');line.append(el('div','muted',name+' · '+count));const track=el('div','bartrack'),fill=el('div','barfill');fill.style.width=(count/ranked[0][1]*100)+'%';track.append(fill);line.append(track);popular.append(line)}
+ if(!ranked.length)popular.append(el('div','empty','Нет услуг за период'));view.append(popular);
+ const recent=card('Последние заказы');recent.append(orderList(orders.slice(0,6)));view.append(recent);
+}
+function render(){
+ nav();$('title').textContent={dashboard:'Обзор',orders:admin?'Заказы':'Мои заказы',clients:'Клиенты',catalog:'Каталог'}[tab];
+ $('subtitle').textContent={dashboard:'Показатели сервиса печати',orders:'Состав и состояние заказов',clients:'Клиенты за выбранный период',catalog:'Цены и доступность услуг'}[tab];
+ $('period').classList.toggle('hidden',tab==='catalog');
+ document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period===period));
+ const view=$('view');view.replaceChildren();
+ if(tab==='dashboard')dashboard(view);
+ if(tab==='orders'){const search=el('input');search.placeholder='Поиск по номеру или клиенту';search.style.width='100%';search.style.marginBottom='12px';const filter=el('select');filter.append(new Option('Все статусы',''));for(const [k,v] of Object.entries(labels))filter.append(new Option(v,k));filter.style.marginBottom='12px';const list=el('div');function update(){const q=search.value.toLowerCase();list.replaceChildren(orderList(orders.filter(o=>(!filter.value||o.status===filter.value)&&(!q||(o.id+' '+o.customer_name).toLowerCase().includes(q)))))}search.oninput=update;filter.onchange=update;view.append(search,filter,list);update();
+ if(admin){const b=el('button','','↓ Скачать Excel');b.style.marginTop='14px';b.onclick=async()=>{try{const r=await api('/api/portal/export?'+query());const url=URL.createObjectURL(await r.blob());const a=el('a');a.href=url;a.download='orders.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){toast(e.message)}};view.append(b)}}
+ if(tab==='clients'){const map=new Map();for(const o of orders){let c=map.get(o.telegram_id)||{name:o.customer_name,count:0,sum:0,orders:[]};c.count++;if(o.payment_status==='paid')c.sum+=Number(o.amount)||0;c.orders.push(o);map.set(o.telegram_id,c)}const c=card('Клиенты');for(const entry of map.values()){const b=el('button','order');b.append(el('b','',entry.name||'Клиент'),el('span','muted',entry.count+' заказов · '+money(entry.sum)));b.onclick=()=>{ $('detailTitle').textContent=entry.name||'Клиент';$('detailBody').replaceChildren(orderList(entry.orders));$('detail').showModal()};c.append(b)}if(!map.size)c.append(el('div','empty','Клиентов пока нет'));view.append(c)}
+ if(tab==='catalog'){const c=card('Услуги');for(const [id,s] of Object.entries(catalog)){const row=el('div','catalogrow'),name=el('div');name.append(el('b','',s.name),el('div','muted',s.unit));const price=el('input');price.type='number';price.min='0';price.step='1';price.value=s.price??'';price.disabled=!!s.custom;price.setAttribute('aria-label','Цена '+s.name);const label=el('label','muted');const enabled=el('input');enabled.type='checkbox';enabled.checked=s.enabled!==false;label.append(enabled,document.createTextNode(' Доступно'));const save=el('button','','Сохранить');save.onclick=async()=>{try{const data={id,price:s.custom?null:Number(price.value),enabled:enabled.checked};const r=await api('/api/portal/catalog',{method:'POST',body:JSON.stringify(data)});catalog=(await r.json()).catalog;toast('Каталог обновлён');render()}catch(e){toast(e.message)}};row.append(name,price,label,save);c.append(row)}view.append(c)}
+}
+async function openOrder(o){
+ if($('detail').open)$('detail').close();
+ $('detailTitle').textContent='Заказ № '+o.id;const body=$('detailBody');body.replaceChildren(el('p','muted',date(o.created_at)),badge(o.status));
+ body.append(el('p','sectiontitle',(admin?o.customer_name+' · ':'')+(o.amount==null?'Цена уточняется':money(o.amount))),badge(o.payment_status));
+ const ul=el('ul','items');for(const i of o.items||[])ul.append(el('li','',i.name+' × '+i.qty+' '+i.unit+(i.color_name?' · '+i.color_name:'')+(i.detail?' · '+i.detail:'')));body.append(ul);
+ if(o.comment)body.append(el('p','muted','Комментарий: '+o.comment));
+ if(o.model_url)body.append(el('p','muted','Ссылка клиента: '+o.model_url));
+ if(o.attachment_count)body.append(el('p','muted','Вложений: '+o.attachment_count+' · отправлены в чат администратора'));
+ if(!admin){
+ const repeat=el('button','primary','Повторить заказ');repeat.style.marginTop='15px';
+ repeat.onclick=()=>{location.href='/shop/?repeat='+encodeURIComponent(o.id)+location.hash};body.append(repeat);
+ }
+ if(admin){
+ const box=el('div','detail'),field=el('div','field');field.append(el('label','','Статус'));const select=el('select');for(const [k,v] of Object.entries(labels))select.append(new Option(v,k));select.value=o.status;field.append(select);box.append(field);
+ const amount=el('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=o.amount??'';amount.disabled=o.payment_status==='paid';const af=el('div','field');af.append(el('label','','Согласованная сумма, ₽'),amount);box.append(af);
+ const save=el('button','primary','Сохранить');save.onclick=async()=>{const data={id:o.id,status:select.value};if(!amount.disabled&&amount.value&&Number(amount.value)!==Number(o.amount))data.amount=amount.value;await change(data)};box.append(save);
+ if(o.payment_status!=='paid'&&o.amount!=null){const cash=el('button','','Отметить наличную оплату');cash.style.marginLeft='8px';cash.onclick=async()=>{if(confirm('Подтверди, что наличные уже получены.'))await change({id:o.id,cash_received:true})};box.append(cash)}
+ body.append(box);
+ }
+ $('detail').showModal();
+}
+async function change(data){try{const r=await api('/api/portal/update',{method:'POST',body:JSON.stringify(data)});const result=await r.json();$('detail').close();toast(result.notified?'Сохранено, клиент уведомлён':'Сохранено, уведомление не доставлено');await load()}catch(e){toast(e.message)}}
+async function load(){
+ try{bounds=getBounds();const r=await api('/api/portal/orders?'+query({scope:admin?'admin':'mine'}));const data=await r.json();const wasAdmin=admin;admin=data.admin;orders=data.orders;payments=data.payments||[];if(admin&&!wasAdmin){tab='dashboard';await load();return}if(!admin){tab='orders';if(!wasAdmin&&period==='month'){period='all';await load();return}}previous=null;
+ if(admin&&tab==='dashboard'&&bounds.start&&bounds.end){
+  const end=new Date(bounds.start),duration=new Date(bounds.end)-end,start=new Date(end.getTime()-duration);
+  const q=new URLSearchParams({scope:'admin',start:start.toISOString(),end:end.toISOString()});
+  const prior=await (await api('/api/portal/orders?'+q)).json();
+  previous={count:prior.orders.length,cash:(prior.payments||[]).reduce((sum,p)=>sum+Number(p.amount||0),0)};
+ }
+ if(admin&&tab==='catalog'){catalog=(await (await api('/api/portal/catalog')).json()).catalog}
+ $('role').textContent=admin?'Администратор':'Личный кабинет';$('message').classList.add('hidden');$('content').classList.remove('hidden');render();
+ }catch(e){$('message').textContent=e.message;$('message').classList.remove('hidden')}
+}
+document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{period=b.dataset.period;$('dates').classList.toggle('hidden',period!=='custom');if(period!=='custom')load();else render()});
+$('apply').onclick=load;$('refresh').onclick=load;$('close').onclick=()=>$('detail').close();
+const today=new Date(),first=new Date(today.getFullYear(),today.getMonth(),1);$('from').value=localDay(first);$('to').value=localDay(today);
+if(!tg||!tg.initData){$('message').textContent='Открой эту страницу кнопкой в Telegram-боте.'}else{tg.ready();tg.expand();load()}
+</script>
+</body>
+</html>

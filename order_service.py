@@ -23,7 +23,7 @@ class OrderStore:
         key = self.key_getter()
         headers = {"apikey": key, "Authorization": "Bearer " + key,
                    "Content-Type": "application/json", "Prefer": "return=representation"}
-        if method == "POST" and table == "print_catalog_settings":
+        if method == "POST" and table in ("print_catalog_settings", "print_admins"):
             headers["Prefer"] = "resolution=merge-duplicates,return=representation"
         async with self.session_getter().request(
             method, self.base_url + "/rest/v1/" + table,
@@ -66,14 +66,14 @@ class OrderStore:
         return rows[0] if rows else None
 
 
-def install_portal(app, store, verify_init_data, admin_id, bot, catalog, apply_catalog):
+def install_portal(app, store, verify_init_data, is_admin, bot, catalog, apply_catalog):
     def identity(request, admin=False):
         data = verify_init_data(request.headers.get("X-Telegram-Init-Data", ""))
         try:
             user_id = json.loads(data["user"])["id"] if data else None
         except (ValueError, TypeError, KeyError):
             user_id = None
-        if not isinstance(user_id, int) or user_id <= 0 or (admin and user_id != admin_id):
+        if not isinstance(user_id, int) or user_id <= 0 or (admin and not is_admin(user_id)):
             raise web.HTTPForbidden(text="Нет доступа")
         return user_id
 
@@ -99,7 +99,7 @@ def install_portal(app, store, verify_init_data, admin_id, bot, catalog, apply_c
 
     async def list_api(request):
         user_id = identity(request)
-        admin = user_id == admin_id and request.query.get("scope") == "admin"
+        admin = is_admin(user_id) and request.query.get("scope") == "admin"
         start, end = request.query.get("start"), request.query.get("end")
         for value in (start, end):
             if value:
@@ -118,7 +118,7 @@ def install_portal(app, store, verify_init_data, admin_id, bot, catalog, apply_c
         if admin:
             payments = await store.list_orders(start=start, end=end, date_column="paid_at", paid_only=True)
             payments = [{"amount": r["amount"], "paid_at": r["paid_at"]} for r in payments if r.get("paid_at")]
-        return web.json_response({"admin": user_id == admin_id, "orders": rows, "payments": payments})
+        return web.json_response({"admin": is_admin(user_id), "orders": rows, "payments": payments})
 
     async def update_api(request):
         identity(request, admin=True)

@@ -136,6 +136,8 @@ COLORS = []
 db_session = None
 db_write_lock = asyncio.Lock()
 background_tasks = set()
+ADMIN_IDS = {ADMIN_ID}
+admin_lock = asyncio.Lock()
 
 order_store = OrderStore(lambda: db_session, SUPABASE_URL,
                          lambda: os.getenv("SUPABASE_SERVICE_ROLE_KEY") or SUPABASE_KEY)
@@ -214,7 +216,94 @@ async def initialize_colors():
 
 
 def is_admin(user_id):
-    return user_id == ADMIN_ID
+    return user_id in ADMIN_IDS
+
+
+async def load_admins():
+    rows = await order_store.request("GET", "print_admins", params={"select": "*", "status": "eq.active"})
+    ADMIN_IDS.clear()
+    ADMIN_IDS.add(ADMIN_ID)
+    ADMIN_IDS.update(int(row["telegram_id"]) for row in rows)
+
+
+def invite_token():
+    return hmac.new(BOT_TOKEN.encode(), b"print-admin-invitation-v1", hashlib.sha256).hexdigest()[:24]
+
+
+async def request_admin_access(message):
+    user = message.from_user
+    if not user or user.id == ADMIN_ID:
+        return
+    if is_admin(user.id):
+        await message.answer("У тебя уже есть права администратора.")
+        return
+    await order_store.request("POST", "print_admins", data={
+        "telegram_id": user.id, "name": user.full_name[:100], "status": "pending"
+    })
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="✅ Одобрить", callback_data=f"adm_yes:{user.id}"),
+        InlineKeyboardButton(text="Отклонить", callback_data=f"adm_no:{user.id}")
+    ]])
+    await bot.send_message(ADMIN_ID, f"Запрос прав администратора\n{user.full_name}\nTelegram ID: {user.id}", reply_markup=keyboard)
+    await message.answer("Запрос отправлен владельцу. Дождись подтверждения.")
+
+
+@dp.message(Command("addadmin"))
+async def invite_admin(message: Message):
+    if not message.from_user or message.from_user.id != ADMIN_ID:
+        return
+    me = await bot.get_me()
+    await message.answer("Передай будущему администратору эту ссылку. После перехода подтверди запрос в чате.\n"
+                         f"https://t.me/{me.username}?start=adm_{invite_token()}")
+
+
+@dp.message(Command("admins"))
+async def list_admins(message: Message):
+    if not message.from_user or message.from_user.id != ADMIN_ID:
+        return
+    rows = await order_store.request("GET", "print_admins", params={"select": "*", "status": "eq.active"})
+    buttons = [[InlineKeyboardButton(text="Снять права: " + row["name"][:40],
+                                    callback_data=f"adm_remove:{row['telegram_id']}")]
+               for row in rows if int(row["telegram_id"]) != ADMIN_ID]
+    text = f"Владелец: {ADMIN_ID}\n" + "\n".join(
+        f"{row['name']} · {row['telegram_id']}" for row in rows if int(row["telegram_id"]) != ADMIN_ID)
+    await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons) if buttons else None)
+
+
+@dp.callback_query(F.data.startswith("adm_"))
+async def manage_admin(callback: CallbackQuery):
+    if callback.from_user.id != ADMIN_ID:
+        await callback.answer("Нет доступа", show_alert=True)
+        return
+    action, raw = callback.data.split(":", 1)
+    if not raw.isdigit() or int(raw) == ADMIN_ID:
+        await callback.answer("Некорректный ID", show_alert=True)
+        return
+    user_id = int(raw)
+    async with admin_lock:
+        rows = await order_store.request("GET", "print_admins", params={"select": "*", "telegram_id": f"eq.{user_id}"})
+        if not rows:
+            await callback.answer("Запрос не найден", show_alert=True)
+            return
+        row = rows[0]
+        if action in ("adm_yes", "adm_no") and row["status"] != "pending":
+            await callback.answer("Запрос уже обработан", show_alert=True)
+            return
+        status = {"adm_yes": "active", "adm_no": "rejected", "adm_remove": "removed"}.get(action)
+        if not status:
+            await callback.answer("Неизвестное действие")
+            return
+        await order_store.request("PATCH", "print_admins", params={"telegram_id": f"eq.{user_id}"}, data={"status": status})
+        await load_admins()
+    await callback.answer("Готово")
+    await callback.message.edit_reply_markup(reply_markup=None)
+    await callback.message.answer({"active": "Права выданы.", "rejected": "Запрос отклонён.", "removed": "Права сняты."}[status])
+    try:
+        await bot.send_message(user_id, {"active": "Тебе выданы права администратора. Отправь /start.",
+                                        "rejected": "Запрос прав отклонён.", "removed": "Права администратора сняты."}[status])
+    except Exception:
+        logging.warning("Не удалось уведомить администратора %s", user_id)
+
 
 
 def colors_keyboard():
@@ -283,6 +372,13 @@ class AdminReplyStates(StatesGroup):
 
 @dp.message(CommandStart())
 async def start(message: Message):
+    args = (message.text or "").split(maxsplit=1)
+    if len(args) == 2 and args[1].startswith("adm_"):
+        if hmac.compare_digest(args[1][4:], invite_token()):
+            await request_admin_access(message)
+        else:
+            await message.answer("Приглашение недействительно.")
+        return
     if is_admin(message.from_user.id):
         await message.answer(
             "Привет! 👋\n\n"
@@ -943,12 +1039,13 @@ async def create_order(request):
             ]
         )
 
-        try:
-            await bot.send_message(ADMIN_ID, text, reply_markup=keyboard)
-            for file in files:
-                await bot.send_document(ADMIN_ID, document=file)
-        except Exception:
-            logging.exception("Не удалось отправить уведомление по заказу %s", order_id)
+        for recipient in list(ADMIN_IDS):
+            try:
+                await bot.send_message(recipient, text, reply_markup=keyboard)
+                for file in files:
+                    await bot.send_document(recipient, document=file)
+            except Exception:
+                logging.warning("Не удалось отправить заказ %s администратору %s", order_id, recipient)
 
         return web.json_response(
             {"success": True, "order_id": order_id}
@@ -1046,13 +1143,14 @@ async def main():
 
     try:
         await initialize_colors()
+        await load_admins()
         await apply_catalog()
 
         app = web.Application(
     middlewares=[cors_middleware],
     client_max_size=55 * 1024 * 1024
 )
-        install_portal(app, order_store, verify_telegram_init_data, ADMIN_ID, bot, SERVER_CATALOG, apply_catalog)
+        install_portal(app, order_store, verify_telegram_init_data, is_admin, bot, SERVER_CATALOG, apply_catalog)
         async def public_catalog(request):
             return web.json_response(SERVER_CATALOG)
         app.router.add_get("/api/catalog", public_catalog)

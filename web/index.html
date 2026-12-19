@@ -69,13 +69,14 @@ body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;paddi
 .color-option-check{color:var(--cream);font-weight:bold}
 @media(max-width:380px){.controls{gap:7px}.color-picker{min-width:100%;order:2}.add{flex:1}.qty{order:1}}
 .product-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#111;border-radius:12px;margin-bottom:12px}
+.welcome-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.welcome-actions a{padding:10px 13px;border:1px solid var(--line);border-radius:12px;color:var(--cream);text-decoration:none;font-weight:bold;font-size:13px}.welcome-actions a:first-child{background:var(--cream);color:#211a0d}.payment-note{border:1px solid #716650;border-radius:16px;padding:14px;background:#282219;margin-top:12px;color:var(--cream);line-height:1.5}.payment-note a{color:inherit;font-weight:bold}.payment-note button{margin-top:8px}
 </style>
 </head>
 <body>
 <main class="wrap">
-<header class="brand"><img src="logo.png" alt="Оригинальный логотип Давай напечатаем"><div><b>Давай напечатаем!</b><small>Печать, копирование, сувениры и 3D</small></div></header>
-<section class="hero"><div class="eyebrow">ТВОИ ИДЕИ — НАША ПЕЧАТЬ</div><h1>Выбирай услуги<br>и собирай свой заказ</h1><p>Добавляй несколько услуг в один чек. Стоимость и скидки пересчитаются автоматически.</p></section>
-<div class="section-title">Каталог услуг</div><div class="categories" id="categories"></div>
+<header class="brand"><img src="logo.png" alt="Оригинальный логотип Давай напечатаем"><div><b>Давай напечатаем!</b><small>Печать, копирование, сувениры и 3D</small></div></header><a id="webHome" href="/app/" hidden>← Главная приложения</a>
+<section class="hero"><div class="eyebrow">Давай напечатаем!</div><h1>От идеи до готовой вещи</h1><p>Печать, сувениры и 3D-проекты. Выбери услуги или готовую продукцию и собери заказ.</p><div class="welcome-actions"><a href="#catalogStart">Выбрать услуги ↓</a><a href="https://www.instagram.com/davai.napechataem56/" target="_blank" rel="noopener">Наши работы ↗</a></div></section>
+<div class="section-title" id="catalogStart">Каталог услуг</div><div class="categories" id="categories"></div>
 <div class="section-title" id="listTitle">Выбери услугу</div><div class="service-list" id="services"></div>
 <section class="cart"><div class="section-title" style="margin:0 0 8px">Твой чек</div><div id="cartItems" class="muted">Пока ничего не добавлено.</div><div class="total"><span>Итого</span><strong id="total">0 ₽</strong></div><div class="muted" style="margin-top:5px">Услуги с индивидуальной стоимостью рассчитываются отдельно.</div></section>
 <div class="section-title">Оформление заказа</div>
@@ -84,7 +85,7 @@ body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;paddi
 <div class="field"><label>Прикрепить файлы</label><label class="upload">📎 Нажми, чтобы выбрать файлы<input id="files" type="file" multiple></label><div class="muted" id="fileList" style="margin-top:7px"></div></div>
 <div class="field"><label for="modelUrl">Ссылка на файл или 3D-модель (необязательно)</label><input id="modelUrl" type="url" placeholder="https://..."></div>
 <div class="field"><label for="comment">Комментарий к заказу</label><textarea id="comment" maxlength="1000" placeholder="Размер, пожелания, сроки и другие детали"></textarea></div>
-<button class="submit" id="submitOrder">Отправить заказ в Telegram →</button><div class="notice">После отправки администратор свяжется с тобой для подтверждения заказа.</div><div id="result"></div>
+<button class="submit" id="submitOrder">Отправить заказ в Telegram →</button><div class="notice">После отправки администратор свяжется с тобой для подтверждения заказа.</div><div id="result"></div><section id="paymentNote" class="payment-note" hidden></section>
 <a class="instagram" href="https://www.instagram.com/davai.napechataem56/" target="_blank" rel="noopener"><span class="insta-icon">◎</span><span><b>Мы в Instagram</b><small>Больше наших работ и новинок · @davai.napechataem56</small></span><span style="margin-left:auto;color:var(--cream)">↗</span></a>
 </main>
 <script>
@@ -465,8 +466,8 @@ document.getElementById('submitOrder').addEventListener('click', async () => {
         return;
     }
     if (!tg?.initData) {
-        alert('Открой приложение через Telegram-бота, чтобы оформить заказ.');
-        return;
+        const session = await fetch('/api/session').then(r => r.json()).catch(() => ({}));
+        if (!session.user) { location.href = '/app/'; return; }
     }
 
     const files = Array.from(filesInput.files);
@@ -505,7 +506,7 @@ document.getElementById('submitOrder').addEventListener('click', async () => {
     }));
 
     const fd = new FormData();
-    fd.append('initData', tg.initData);
+    fd.append('initData', tg?.initData || '');
     fd.append('cart', JSON.stringify(payloadCart));
     fd.append('customerName', document.getElementById('customerName').value.trim());
     fd.append('customerContact', document.getElementById('customerContact').value.trim());
@@ -527,7 +528,26 @@ document.getElementById('submitOrder').addEventListener('click', async () => {
         catch { throw new Error('Сервер вернул некорректный ответ.'); }
 
         if (!response.ok || !data.success) throw new Error(data.error || 'Ошибка отправки заказа.');
-        result.textContent = `✅ Заказ №${data.order_id} отправлен! Мы получили заявку и скоро свяжемся с тобой.`;
+        result.textContent = `✅ Заказ №${data.order_id} отправлен! Мы скоро свяжемся с тобой.`;
+        const note = document.getElementById('paymentNote');
+        note.hidden = false;
+        note.replaceChildren();
+        const heading = document.createElement('b');
+        heading.textContent = 'Оплата заказа';
+        const description = document.createElement('p');
+        description.textContent = 'После подтверждения суммы переведи деньги по номеру телефона через Сбер. Для заказа от 3 000 ₽ предоплата составляет 10% от согласованной суммы.';
+        const number = document.createElement('a');
+        number.href = 'tel:+79228724654';
+        number.textContent = '+7 922 872-46-54';
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'add';
+        copy.textContent = 'Скопировать номер';
+        copy.onclick = async () => {
+            try { await navigator.clipboard.writeText('+79228724654'); copy.textContent = 'Скопировано'; }
+            catch { copy.textContent = 'Скопируй номер вручную'; }
+        };
+        note.append(heading, description, number, document.createElement('br'), copy);
         cart = [];
         renderCart();
         document.getElementById('comment').value = '';
@@ -564,10 +584,10 @@ async function loadServerCatalog() {
 
 async function restoreOrder() {
     const id = new URLSearchParams(location.search).get('repeat');
-    if (!id || !tg || !tg.initData) return;
+    if (!id) return;
     try {
         const response = await fetch(API_URL + '/api/portal/repeat/' + encodeURIComponent(id), {
-            headers: {'X-Telegram-Init-Data': tg.initData}
+            headers: {'X-Telegram-Init-Data': tg?.initData || ''}
         });
         if (!response.ok) throw new Error('Заказ недоступен');
         const data = await response.json();
@@ -592,6 +612,12 @@ async function initApp() {
     await Promise.all([loadColors(), loadServerCatalog()]);
     await restoreOrder();
     renderServices();
+}
+if (!tg?.initData && location.pathname.startsWith('/shop/')) {
+    fetch('/api/session').then(r => r.json()).then(data => {
+        if (!data.user) location.replace('/app/');
+        else document.getElementById('webHome').hidden = false;
+    }).catch(() => {});
 }
 initApp();
 </script>

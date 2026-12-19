@@ -15,7 +15,7 @@
 <div class="shell">
 <aside>
 <div class="brand"><div class="mark">D</div><div><b>Davai Print</b><div class="sub" id="role">Заказы</div></div></div>
-<nav class="nav" id="nav"></nav>
+<a id="webHome" href="/app/" hidden style="color:var(--gold)">← Главная приложения</a><nav class="nav" id="nav"></nav>
 </aside>
 <main>
 <div id="message" class="notice">Подключение к Telegram…</div>
@@ -41,7 +41,7 @@ function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=
 let admin=false,tab='dashboard',period='month',orders=[],payments=[],previous=null,catalog={},bounds={},timer;
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.add('hidden'),3500)}
 async function api(path,options={}){
- const headers={'X-Telegram-Init-Data':tg.initData,...options.headers};
+ const headers={'X-Telegram-Init-Data':tg?.initData || '',...options.headers};
  if(options.body)headers['Content-Type']='application/json';
  const r=await fetch(path,{...options,headers});
  if(!r.ok)throw new Error(r.status===403?'Нет доступа. Открой панель из бота.':'Ошибка сервера ('+r.status+')');
@@ -62,7 +62,7 @@ function getBounds(){
 }
 function query(extra={}){return new URLSearchParams({...bounds,...extra}).toString()}
 function nav(){
- const entries=admin?[['dashboard','◈','Обзор'],['orders','▤','Заказы'],['clients','♙','Клиенты'],['catalog','◇','Каталог']]:[['orders','▤','Мои заказы']];
+ const entries=admin?[['dashboard','◈','Обзор'],['orders','▤','Заказы'],['clients','♙','Клиенты'],['catalog','◇','Каталог'],['calculator','₽','Себестоимость']]:[['orders','▤','Мои заказы']];
  $('nav').replaceChildren();
  for(const [id,icon,label] of entries){const b=el('button',tab===id?'active':'');b.append(el('span','',icon),document.createTextNode(label));b.onclick=()=>{tab=id;if(id==='catalog')load();else render()};$('nav').append(b)}
 }
@@ -103,12 +103,13 @@ function dashboard(view){
  const recent=card('Последние заказы');recent.append(orderList(orders.slice(0,6)));view.append(recent);
 }
 function render(){
- nav();$('title').textContent={dashboard:'Обзор',orders:admin?'Заказы':'Мои заказы',clients:'Клиенты',catalog:'Каталог'}[tab];
- $('subtitle').textContent={dashboard:'Показатели сервиса печати',orders:'Состав и состояние заказов',clients:'Клиенты за выбранный период',catalog:'Цены и доступность услуг'}[tab];
- $('period').classList.toggle('hidden',tab==='catalog');
+ nav();$('title').textContent={dashboard:'Обзор',orders:admin?'Заказы':'Мои заказы',clients:'Клиенты',catalog:'Каталог',calculator:'Калькулятор себестоимости'}[tab];
+ $('subtitle').textContent={dashboard:'Показатели сервиса печати',orders:'Состав и состояние заказов',clients:'Клиенты за выбранный период',catalog:'Цены и доступность услуг',calculator:'Расчёт цены для сотрудников'}[tab];
+ $('period').classList.toggle('hidden',tab==='catalog'||tab==='calculator');
  document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period===period));
  const view=$('view');view.replaceChildren();
  if(tab==='dashboard')dashboard(view);
+ if(tab==='calculator' && admin) renderCalculator(view);
  if(tab==='orders'){const search=el('input');search.placeholder='Поиск по номеру или клиенту';search.style.width='100%';search.style.marginBottom='12px';const filter=el('select');filter.append(new Option('Все статусы',''));for(const [k,v] of Object.entries(labels))filter.append(new Option(v,k));filter.style.marginBottom='12px';const list=el('div');function update(){const q=search.value.toLowerCase();list.replaceChildren(orderList(orders.filter(o=>(!filter.value||o.status===filter.value)&&(!q||(o.id+' '+o.customer_name).toLowerCase().includes(q)))))}search.oninput=update;filter.onchange=update;view.append(search,filter,list);update();
  if(admin){const b=el('button','','↓ Скачать Excel');b.style.marginTop='14px';b.onclick=async()=>{try{const r=await api('/api/portal/export?'+query());const url=URL.createObjectURL(await r.blob());const a=el('a');a.href=url;a.download='orders.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){toast(e.message)}};view.append(b)}}
  if(tab==='clients'){const map=new Map();for(const o of orders){let c=map.get(o.telegram_id)||{name:o.customer_name,count:0,sum:0,orders:[]};c.count++;if(o.payment_status==='paid')c.sum+=Number(o.amount)||0;c.orders.push(o);map.set(o.telegram_id,c)}const c=card('Клиенты');for(const entry of map.values()){const b=el('button','order');b.append(el('b','',entry.name||'Клиент'),el('span','muted',entry.count+' заказов · '+money(entry.sum)));b.onclick=()=>{ $('detailTitle').textContent=entry.name||'Клиент';$('detailBody').replaceChildren(orderList(entry.orders));$('detail').showModal()};c.append(b)}if(!map.size)c.append(el('div','empty','Клиентов пока нет'));view.append(c)}
@@ -148,10 +149,65 @@ async function load(){
  $('role').textContent=admin?'Администратор':'Личный кабинет';$('message').classList.add('hidden');$('content').classList.remove('hidden');render();
  }catch(e){$('message').textContent=e.message;$('message').classList.remove('hidden')}
 }
+
+const calcDraft={grams:0,kgPrice:0,hours:0,hourPrice:0,markup:30,sale:'',extras:[]};
+function renderCalculator(view){
+ const c=card('Расчёт 3D-печати');
+ c.append(el('p','muted','Укажи расход и стоимость. Расчёт виден в панели сотрудников.'));
+ const results=el('section','card');
+ function numberField(parent,label,key,placeholder){
+   const f=el('div','field'),input=el('input');
+   input.type='number';input.min='0';input.step='any';input.value=calcDraft[key];input.placeholder=placeholder||'0';
+   f.append(el('label','',label),input);parent.append(f);
+   input.oninput=()=>{calcDraft[key]=input.value;update()};
+ }
+ numberField(c,'Пластик, г','grams');
+ numberField(c,'Цена пластика, ₽/кг','kgPrice');
+ numberField(c,'Время работы, ч','hours');
+ numberField(c,'Стоимость часа работы, ₽','hourPrice');
+ const extras=card('Дополнительные материалы и детали'),rows=el('div');
+ extras.append(rows);
+ function drawExtras(){
+   rows.replaceChildren();
+   calcDraft.extras.forEach((item,index)=>{
+     const line=el('div','field'),name=el('input'),qty=el('input'),price=el('input');
+     name.placeholder='Например, крючок или лампа';name.value=item.name;
+     qty.type=price.type='number';qty.min=price.min='0';qty.step=price.step='any';
+     qty.placeholder='Количество';price.placeholder='Цена за штуку, ₽';qty.value=item.qty;price.value=item.price;
+     name.oninput=()=>item.name=name.value;qty.oninput=()=>{item.qty=qty.value;update()};price.oninput=()=>{item.price=price.value;update()};
+     const remove=el('button','','Убрать из расчёта');remove.onclick=()=>{calcDraft.extras.splice(index,1);drawExtras();update()};
+     line.append(name,qty,price,remove);rows.append(line);
+   });
+ }
+ const add=el('button','','+ Добавить деталь');add.onclick=()=>{calcDraft.extras.push({name:'',qty:1,price:0});drawExtras();update()};extras.append(add);
+ const pricing=card('Цена продажи');
+ numberField(pricing,'Наценка к себестоимости, %','markup');
+ numberField(pricing,'Своя цена продажи, ₽ (необязательно)','sale');
+ function nonnegative(v){return Math.max(0,Number(v)||0)}
+ function update(){
+   const plastic=nonnegative(calcDraft.grams)/1000*nonnegative(calcDraft.kgPrice);
+   const labor=nonnegative(calcDraft.hours)*nonnegative(calcDraft.hourPrice);
+   const extra=calcDraft.extras.reduce((sum,i)=>sum+nonnegative(i.qty)*nonnegative(i.price),0);
+   const cost=plastic+labor+extra, suggested=cost*(1+nonnegative(calcDraft.markup)/100);
+   const sale=calcDraft.sale===''?suggested:nonnegative(calcDraft.sale);
+   const profit=sale-cost,margin=sale?profit/sale*100:0;
+   results.replaceChildren(el('h2','','Результат'));
+   for(const [label,value] of [['Пластик',money(plastic)],['Работа',money(labor)],['Детали',money(extra)],['Себестоимость',money(cost)],['Рекомендуемая цена',money(suggested)],['Цена продажи',money(sale)],['Прибыль до прочих расходов',money(profit)],['Маржа',margin.toFixed(1)+'%']]){
+     const row=el('div','barrow');row.append(el('span','muted',label+' · '),el('b','',value));results.append(row);
+   }
+   if(profit<0)results.append(el('p','notice','Цена ниже себестоимости'));
+ }
+ view.append(c,extras,pricing,results);drawExtras();update();
+}
+
 document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{period=b.dataset.period;$('dates').classList.toggle('hidden',period!=='custom');if(period!=='custom')load();else render()});
 $('apply').onclick=load;$('refresh').onclick=load;$('close').onclick=()=>$('detail').close();
 const today=new Date(),first=new Date(today.getFullYear(),today.getMonth(),1);$('from').value=localDay(first);$('to').value=localDay(today);
-if(!tg||!tg.initData){$('message').textContent='Открой эту страницу кнопкой в Telegram-боте.'}else{tg.ready();tg.expand();load()}
+if(tg?.initData){tg.ready();tg.expand();load()}
+else{fetch('/api/session').then(r=>r.json()).then(data=>{
+ if(!data.user){location.replace('/app/');return}
+ $('webHome').hidden=false;load()
+}).catch(()=>{$('message').textContent='Не удалось подключиться к серверу.'})}
 </script>
 </body>
 </html>

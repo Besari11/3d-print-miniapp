@@ -73,6 +73,8 @@ def install_portal(app, store, verify_init_data, is_admin, bot, catalog, apply_c
             user_id = json.loads(data["user"])["id"] if data else None
         except (ValueError, TypeError, KeyError):
             user_id = None
+        if not user_id and request.get("web_user"):
+            user_id = request["web_user"].get("id")
         if not isinstance(user_id, int) or user_id <= 0 or (admin and not is_admin(user_id)):
             raise web.HTTPForbidden(text="Нет доступа")
         return user_id
@@ -160,6 +162,18 @@ def install_portal(app, store, verify_init_data, is_admin, bot, catalog, apply_c
                 messages.append("Согласованная сумма: " + str(fields["amount"]) + " ₽")
             if "payment_status" in fields:
                 messages.append("Оплата наличными отмечена администратором")
+            payment_amount = fields.get("amount")
+            if payment_amount is None and fields.get("status") == "accepted" and existing["payment_status"] != "paid":
+                payment_amount = existing.get("amount")
+            if payment_amount is not None:
+                amount = Decimal(str(payment_amount))
+                due = (amount * Decimal("0.10")).quantize(Decimal("0.01")) if amount >= 3000 else amount
+                kind = "Предоплата 10%" if amount >= 3000 else "К оплате"
+                messages.append(
+                    f"💳 {kind}: {due:.2f} ₽\n"
+                    "Перевод через Сбер по номеру +7 922 872-46-54. "
+                    "Перед переводом проверь имя получателя. После перевода сообщи администратору."
+                )
             notified = True
             try:
                 await bot.send_message(row["telegram_id"], "Заказ №" + order_id + "\n" + "\n".join(messages))

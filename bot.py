@@ -28,6 +28,7 @@ from aiogram.types import (
 from aiogram.client.session.aiohttp import AiohttpSession
 from dotenv import load_dotenv
 from order_service import OrderStore, install_portal
+from telegram_web_auth import install_web_auth
 
 load_dotenv()
 
@@ -163,10 +164,12 @@ async def apply_catalog():
                 service["price"] = item["price"]
 
 def make_portal_keyboard(admin=False):
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="📊 Панель администратора" if admin else "📦 Мои заказы",
-                             web_app=WebAppInfo(url=PORTAL_BASE_URL + "/portal"))
-    ]])
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🛍 Каталог и оформление заказа",
+                              web_app=WebAppInfo(url=PORTAL_BASE_URL + "/shop/"))],
+        [InlineKeyboardButton(text="📊 Панель администратора" if admin else "📦 Мои заказы",
+                              web_app=WebAppInfo(url=PORTAL_BASE_URL + "/portal"))]
+    ])
 
 
 async def supabase_request(method, params=None, data=None):
@@ -836,9 +839,9 @@ async def create_order(request):
             else:
                 order[part.name] = await part.text()
 
-        verified_data = verify_telegram_init_data(
-            order.get("initData", "")
-        )
+        verified_data = verify_telegram_init_data(order.get("initData", ""))
+        if not verified_data and request.get("web_user"):
+            verified_data = {"user": json.dumps(request["web_user"])}
 
         if not verified_data:
             return web.json_response(
@@ -1158,6 +1161,7 @@ async def main():
     middlewares=[cors_middleware],
     client_max_size=55 * 1024 * 1024
 )
+        install_web_auth(app, BOT_TOKEN, PORTAL_BASE_URL)
         install_portal(app, order_store, verify_telegram_init_data, is_admin, bot, SERVER_CATALOG, apply_catalog)
         async def public_catalog(request):
             return web.json_response(SERVER_CATALOG)

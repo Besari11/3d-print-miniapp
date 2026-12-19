@@ -68,6 +68,7 @@ body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;paddi
 .color-option-name{flex:1}
 .color-option-check{color:var(--cream);font-weight:bold}
 @media(max-width:380px){.controls{gap:7px}.color-picker{min-width:100%;order:2}.add{flex:1}.qty{order:1}}
+.product-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#111;border-radius:12px;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -141,6 +142,8 @@ const catalog = [
         {id:'design',name:'Разработка дизайна',unit:'заказ',price:500,from:true,description:'Стоимость от 500 ₽, зависит от сложности.'}
     ]}
 ];
+
+catalog.push({id:'products',title:'Готовая продукция',emoji:'🛍️',items:[]});
 
 let active = 'print';
 let cart = [];
@@ -283,6 +286,14 @@ function renderServices() {
         if (item.enabled === false) return;
         const card = document.createElement('div');
         card.className = 'service';
+        if (item.image) {
+            const image = document.createElement('img');
+            image.className = 'product-photo';
+            image.src = API_URL + item.image;
+            image.alt = item.name;
+            image.loading = 'lazy';
+            card.appendChild(image);
+        }
         const top = document.createElement('div');
         top.className = 'service-top';
         const info = document.createElement('div');
@@ -536,6 +547,10 @@ async function loadServerCatalog() {
         const response = await fetch(API_URL + '/api/catalog');
         if (!response.ok) throw new Error('Каталог недоступен');
         const server = await response.json();
+        const products = catalog.find(category => category.id === 'products');
+        products.items = Object.entries(server)
+            .filter(([, item]) => item.category === 'products')
+            .map(([id, item]) => ({...item, id}));
         for (const category of catalog) for (const item of category.items) {
             const entry = server[item.id];
             if (!entry) { item.enabled = false; continue; }

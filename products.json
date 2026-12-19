@@ -1,0 +1,58 @@
+{
+  "ready_hare": {
+    "name": "Заяц",
+    "unit": "шт.",
+    "price": 3500,
+    "category": "products",
+    "image": "/product-images/ready_hare",
+    "file": "hare.jpg"
+  },
+  "ready_shoe_planter": {
+    "name": "Кашпо мяч найк",
+    "unit": "шт.",
+    "price": 800,
+    "category": "products",
+    "image": "/product-images/ready_shoe_planter",
+    "file": "shoe_planter.jpg"
+  },
+  "ready_donut_lamp": {
+    "name": "Лампа болончик найк",
+    "unit": "шт.",
+    "price": 1700,
+    "category": "products",
+    "image": "/product-images/ready_donut_lamp",
+    "file": "donut_lamp.jpg"
+  },
+  "ready_body_lamp": {
+    "name": "Лампа тело",
+    "unit": "шт.",
+    "price": 4000,
+    "category": "products",
+    "image": "/product-images/ready_body_lamp",
+    "file": "body_lamp.jpg"
+  },
+  "ready_cookie": {
+    "name": "Печенье",
+    "unit": "шт.",
+    "price": 2500,
+    "category": "products",
+    "image": "/product-images/ready_cookie",
+    "file": "cookie.jpg"
+  },
+  "ready_angel_bag": {
+    "name": "Сумка ангел",
+    "unit": "шт.",
+    "price": 3500,
+    "category": "products",
+    "image": "/product-images/ready_angel_bag",
+    "file": "angel_bag.jpg"
+  },
+  "ready_carousel": {
+    "name": "Карусель",
+    "unit": "шт.",
+    "price": 3500,
+    "category": "products",
+    "image": "/product-images/ready_carousel",
+    "file": "carousel.jpg"
+  }
+}

@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import time
 import json
+from pathlib import Path
 
 from urllib.parse import parse_qsl
 
@@ -770,6 +771,13 @@ SERVER_CATALOG = {
 }
 
 
+# Каталог готовой продукции хранится вместе с фотографиями.
+PRODUCTS = json.loads((Path(__file__).parent / "products.json").read_text(encoding="utf-8"))
+SERVER_CATALOG.update({
+    key: {field: value for field, value in product.items() if field != "file"}
+    for key, product in PRODUCTS.items()
+})
+
 MAX_FILE_SIZE = 15 * 1024 * 1024
 MAX_TOTAL_FILE_SIZE = 50 * 1024 * 1024
 
@@ -1153,6 +1161,15 @@ async def main():
         install_portal(app, order_store, verify_telegram_init_data, is_admin, bot, SERVER_CATALOG, apply_catalog)
         async def public_catalog(request):
             return web.json_response(SERVER_CATALOG)
+        async def product_image(request):
+            product = PRODUCTS.get(request.match_info["product_id"])
+            if not product:
+                raise web.HTTPNotFound()
+            return web.FileResponse(
+                Path(__file__).parent / "product_images" / product["file"],
+                headers={"Cache-Control": "public, max-age=3600"}
+            )
+        app.router.add_get("/product-images/{product_id}", product_image)
         app.router.add_get("/api/catalog", public_catalog)
         app.router.add_get("/api/colors", get_available_colors)
         app.router.add_post("/api/orders", create_order)

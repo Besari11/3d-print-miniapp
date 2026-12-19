@@ -6,6 +6,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#090909;--panel:#171717;--panel2:#202020;--cream:#f6e5c4;--muted:#aaa397;--line:#39342c;--accent:#e8c994;--green:#a8d5a2}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding:16px 14px 36px}.wrap{max-width:560px;margin:auto}.brand{display:flex;align-items:center;gap:13px;margin:3px 0 18px}.brand img{width:76px;height:76px;object-fit:contain;border-radius:16px}.brand b{font-size:21px;color:var(--cream);display:block}.brand small{color:var(--muted);display:block;margin-top:5px}.hero{background:linear-gradient(135deg,#242019,#151515);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:22px}.hero .eyebrow{font-size:11px;letter-spacing:1.6px;color:var(--accent);font-weight:bold}.hero h1{font-size:27px;line-height:1.12;margin:10px 0}.hero p{color:#c3bdb2;line-height:1.5;font-size:14px;margin:0}.section-title{font-size:19px;font-weight:800;margin:23px 0 13px}.categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cat{border:1px solid var(--line);background:var(--panel);color:#fff;border-radius:16px;padding:15px 12px;text-align:left;min-height:84px;cursor:pointer}.cat .emoji{font-size:23px;display:block;margin-bottom:8px}.cat strong{font-size:14px}.cat.active{border-color:var(--accent);background:#292319}.service-list{display:grid;gap:9px}.service{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px}.service-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.service-name{font-weight:bold;font-size:14px}.price{color:var(--cream);font-weight:bold;white-space:nowrap;font-size:14px}.hint{color:var(--muted);font-size:12px;margin-top:5px;line-height:1.4}.controls{display:flex;gap:8px;align-items:center;margin-top:11px;flex-wrap:wrap}.controls input,.controls select,.field input,.field select,.field textarea{background:#101010;color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;min-width:0}.qty{width:74px}.add{background:var(--cream);color:#17130d;border:0;border-radius:10px;padding:11px 14px;font-weight:bold;cursor:pointer}.field{margin:12px 0}.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:7px}.field input,.field select,.field textarea{width:100%}.field textarea{min-height:78px;resize:vertical}.muted{color:var(--muted);font-size:12px;line-height:1.45}.cart{background:#171717;border:1px solid var(--line);border-radius:18px;padding:15px;margin-top:22px}.cart-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #302c25;font-size:13px}.cart-row:last-child{border-bottom:0}.remove{color:#e5a5a5;border:0;background:none;font-size:12px}.total{display:flex;justify-content:space-between;align-items:center;margin-top:13px;font-weight:bold}.total strong{font-size:23px;color:var(--cream)}.submit{width:100%;border:0;border-radius:13px;background:var(--cream);color:#17130d;padding:16px;font-weight:800;font-size:15px;margin-top:14px;cursor:pointer}.submit:disabled{opacity:.5}.upload{display:block;border:1px dashed #716650;border-radius:13px;padding:16px;text-align:center;background:#111;cursor:pointer}.upload input{display:none}.instagram{display:flex;align-items:center;gap:13px;margin-top:20px;padding:15px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(120deg,#241a20,#171717);text-decoration:none;color:#fff}.insta-icon{font-size:27px}.instagram b{display:block;color:var(--cream);margin-bottom:4px}.instagram small{color:var(--muted)}.notice{margin-top:12px;font-size:12px;color:var(--muted);text-align:center;line-height:1.5}#result{display:none;margin-top:14px;padding:13px;border-radius:12px;background:#1c2a1d;color:#d9f0d7;font-size:13px;line-height:1.5}.tabs{display:flex;gap:8px;overflow:auto;padding-bottom:4px}.tab{border:1px solid var(--line);background:#151515;color:#ddd;border-radius:20px;padding:9px 13px;white-space:nowrap;font-size:12px}.tab.active{background:var(--cream);color:#17130d;border-color:var(--cream)}
+.product-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#111;border-radius:12px;margin-bottom:12px}
 </style></head><body><main class="wrap">
 <header class="brand"><img src="logo.png" alt="Оригинальный логотип Давай напечатаем"><div><b>Давай напечатаем!</b><small>Печать, копирование, сувениры и 3D</small></div></header>
 <section class="hero"><div class="eyebrow">ТВОИ ИДЕИ — НАША ПЕЧАТЬ</div><h1>Выбирай услуги<br>и собирай свой заказ</h1><p>Добавляй несколько услуг в один чек. Стоимость и скидки пересчитаются автоматически.</p></section>
@@ -80,6 +81,8 @@ const catalog = [
         {id:'design',name:'Разработка дизайна',unit:'заказ',price:500,from:true,description:'Стоимость от 500 ₽, зависит от сложности.'}
     ]}
 ];
+
+catalog.push({id:'products',title:'Готовая продукция',emoji:'🛍️',items:[]});
 
 let active = 'print';
 let cart = [];
@@ -157,6 +160,14 @@ function renderServices() {
         const card = document.createElement('div');
         card.className = 'service';
 
+        if (item.image) {
+            const image = document.createElement('img');
+            image.className = 'product-photo';
+            image.src = API_URL + item.image;
+            image.alt = item.name;
+            image.loading = 'lazy';
+            card.appendChild(image);
+        }
         const top = document.createElement('div');
         top.className = 'service-top';
 
@@ -536,6 +547,10 @@ async function loadServerCatalog() {
         const response = await fetch(API_URL + '/api/catalog');
         if (!response.ok) throw new Error('Каталог недоступен');
         const server = await response.json();
+        const products = catalog.find(category => category.id === 'products');
+        products.items = Object.entries(server)
+            .filter(([, item]) => item.category === 'products')
+            .map(([id, item]) => ({...item, id}));
         for (const category of catalog) for (const item of category.items) {
             const entry = server[item.id];
             if (!entry) { item.enabled = false; continue; }
